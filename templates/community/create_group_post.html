@@ -1,0 +1,78 @@
+<!-- templates/community/create_group_post.html -->
+{% extends 'base.html' %}
+{% load static %}
+
+{% block content %}
+<div class="container mt-4">
+    <div class="row justify-content-center">
+        <div class="col-md-8">
+            <div class="card">
+                <div class="card-header">
+                    <h4 class="mb-0">
+                        <i class="fas fa-pen me-2"></i>在 "{{ group.name }}" 发布帖子
+                    </h4>
+                </div>
+                <div class="card-body">
+                    <form method="post" enctype="multipart/form-data">
+                        {% csrf_token %}
+                        
+                        <!-- 帖子标题 -->
+                        <div class="mb-3">
+                            <label class="form-label">标题 <span class="text-danger">*</span></label>
+                            <input type="text" name="title" class="form-control" required>
+                        </div>
+                        
+                        <!-- 帖子类型 -->
+                        <div class="mb-3">
+                            <label class="form-label">帖子类型</label>
+                            <select name="post_type" class="form-select">
+                                <option value="normal">普通讨论</option>
+                                <option value="resource">资源分享</option>
+                                <option value="question">提问求助</option>
+                                <option value="experience">经验分享</option>
+                            </select>
+                        </div>
+                        
+                        <!-- 帖子内容 -->
+                        <div class="mb-3">
+                            <label class="form-label">内容 <span class="text-danger">*</span></label>
+                            <textarea name="content" rows="6" class="form-control" required></textarea>
+                        </div>
+                        
+                        <!-- 附件 -->
+                        <div class="mb-3">
+                            <label class="form-label">附件（可选）</label>
+                            <input type="file" name="attachments" class="form-control">
+                            <small class="text-muted">可以上传图片、文档等</small>
+                        </div>
+                        
+                        <!-- 提交按钮 -->
+                        <div class="d-flex justify-content-between mt-4">
+                            <a href="{% url 'community:group_detail' group.id %}" class="btn btn-outline-secondary">
+                                <i class="fas fa-times me-2"></i>取消
+                            </a>
+                            <button type="submit" class="btn btn-primary">
+                                <i class="fas fa-paper-plane me-2"></i>发布帖子
+                            </button>
+                        </div>
+                    </form>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<style>
+.card {
+    border: none;
+    border-radius: 15px;
+    box-shadow: 0 5px 20px rgba(0,0,0,0.1);
+}
+.card-header {
+    background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+    color: white;
+    border-radius: 15px 15px 0 0 !important;
+    padding: 15px 20px;
+}
+</style>
+{% endblock %}

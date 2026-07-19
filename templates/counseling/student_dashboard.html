@@ -1,0 +1,173 @@
+{% extends 'base.html' %}
+{% load static %}
+
+{% block title %}学生工作台 - 心屿{% endblock %}
+
+{% block extra_css %}
+<style>
+.dashboard-container {
+    max-width: 1200px;
+    margin: 0 auto;
+}
+
+.dashboard-header {
+    background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+    color: white;
+    border-radius: 20px;
+    padding: 30px;
+    margin-bottom: 30px;
+}
+
+.dashboard-header h2 {
+    margin: 0 0 10px;
+    font-size: 2rem;
+}
+
+.quick-actions {
+    display: flex;
+    gap: 15px;
+    margin-bottom: 30px;
+    flex-wrap: wrap;
+}
+
+.btn-primary-custom {
+    background: linear-gradient(135deg, #667eea, #764ba2);
+    color: white;
+    border: none;
+    border-radius: 50px;
+    padding: 12px 30px;
+    font-size: 1rem;
+    font-weight: 500;
+    transition: all 0.3s;
+    text-decoration: none;
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+}
+
+.btn-primary-custom:hover {
+    transform: translateY(-2px);
+    box-shadow: 0 10px 20px rgba(102,126,234,0.3);
+    color: white;
+}
+
+.counselor-card {
+    background: white;
+    border-radius: 15px;
+    padding: 20px;
+    display: flex;
+    align-items: center;
+    gap: 15px;
+    box-shadow: 0 5px 15px rgba(0,0,0,0.08);
+    transition: all 0.3s;
+}
+
+.counselor-card:hover {
+    transform: translateY(-5px);
+    box-shadow: 0 10px 25px rgba(102,126,234,0.15);
+}
+
+.counselor-avatar {
+    width: 70px;
+    height: 70px;
+    border-radius: 50%;
+    background: linear-gradient(135deg, #667eea, #764ba2);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 28px;
+    color: white;
+}
+
+.counselor-info h4 {
+    margin: 0 0 5px;
+    font-size: 1.2rem;
+}
+
+.counselor-info p {
+    margin: 0;
+    color: #666;
+    font-size: 0.9rem;
+}
+
+.btn-request {
+    background: linear-gradient(135deg, #667eea, #764ba2);
+    color: white;
+    border: none;
+    border-radius: 25px;
+    padding: 8px 20px;
+    cursor: pointer;
+    transition: all 0.3s;
+    margin-left: auto;
+}
+
+.btn-request:hover {
+    transform: scale(1.05);
+}
+</style>
+{% endblock %}
+
+{% block content %}
+<div class="dashboard-container">
+    <div class="dashboard-header">
+        <h2><i class="fas fa-user-graduate me-2"></i>学生工作台</h2>
+        <p>你好，{{ user.username }}。需要帮助时，随时可以预约咨询。</p>
+    </div>
+    
+    <div class="quick-actions">
+        <a href="#counselors" class="btn-primary-custom">
+            <i class="fas fa-search"></i> 寻找辅导员
+        </a>
+    </div>
+    
+    <!-- 进行中咨询 -->
+    {% if active_rooms %}
+    <div class="section-card">
+        <div class="section-header">
+            <h3><i class="fas fa-video"></i>进行中咨询</h3>
+        </div>
+        <div class="room-list">
+            {% for room in active_rooms %}
+            <div class="room-item">
+                <div class="room-info">
+                    <h4>{{ room.counselor.username }}</h4>
+                    <p>开始时间：{{ room.start_time|date:"Y-m-d H:i" }}</p>
+                </div>
+                <a href="{% url 'counseling:student_room' room.room_code %}" class="btn-enter">
+                    <i class="fas fa-video me-1"></i>进入咨询室
+                </a>
+            </div>
+            {% endfor %}
+        </div>
+    </div>
+    {% endif %}
+    
+    <!-- 可预约辅导员 -->
+    <div id="counselors" class="section-card">
+        <div class="section-header">
+            <h3><i class="fas fa-user-md"></i>可预约辅导员</h3>
+        </div>
+        <div class="room-list">
+            {% for counselor in counselors %}
+            <div class="counselor-card">
+                <div class="counselor-avatar">
+                    <i class="fas fa-user-md"></i>
+                </div>
+                <div class="counselor-info">
+                    <h4>{{ counselor.username }}</h4>
+                    <p>{{ counselor.title|default:"心理咨询师" }} · {{ counselor.expertise|default:"焦虑、抑郁、人际关系" }}</p>
+                </div>
+                <a href="{% url 'counseling:student_request_room' counselor.id %}" class="btn-request">
+                    <i class="fas fa-calendar-plus me-1"></i>预约咨询
+                </a>
+            </div>
+            {% empty %}
+            <div class="empty-state">
+                <i class="fas fa-user-slash"></i>
+                <p>暂无辅导员，请稍后再试</p>
+            </div>
+            {% endfor %}
+        </div>
+    </div>
+</div>
+{% endblock %}

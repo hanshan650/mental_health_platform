@@ -1,0 +1,7 @@
+<div class="media mb-3">
+  <img src="{% static 'images/default_avatar.png' %}" class="mr-3 rounded-circle" width="40" height="40" alt="头像">
+  <div class="media-body">
+    <h6 class="mt-0">{{ comment.author }} <small class="text-muted">{{ comment.created_at|date:"Y-m-d H:i" }}</small></h6>
+    <p>{{ comment.content }}</p>
+  </div>
+</div>

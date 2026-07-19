@@ -1,0 +1,534 @@
+{% load static %}
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>{% block title %}心屿{% endblock %}</title>
+
+  <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet" />
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css">
+  <style>
+    /* 导航栏样式 - 渐变背景 */
+    .navbar {
+      background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+      box-shadow: 0 2px 10px rgba(0,0,0,0.1);
+      padding: 0.5rem 1rem;
+    }
+    
+    .navbar-brand {
+      color: white !important;
+      font-weight: 600;
+      font-size: 1.25rem;
+    }
+    
+    .navbar-brand:hover {
+      color: rgba(255,255,255,0.9) !important;
+    }
+    
+    .nav-link {
+      color: rgba(255,255,255,0.85) !important;
+      font-weight: 500;
+      padding: 0.5rem 1rem !important;
+      border-radius: 25px;
+      transition: all 0.3s ease;
+    }
+    
+    .nav-link:hover {
+      color: white !important;
+      background-color: rgba(255,255,255,0.15);
+      transform: translateY(-2px);
+    }
+    
+    .nav-link.active {
+      color: white !important;
+      background-color: rgba(255,255,255,0.2);
+    }
+    
+    /* 返回按钮样式 */
+    #backButton {
+      background-color: rgba(255,255,255,0.15);
+      border: 1px solid rgba(255,255,255,0.3);
+      color: white;
+      border-radius: 20px;
+      padding: 0.25rem 1rem;
+      font-size: 0.9rem;
+      transition: all 0.3s;
+    }
+    
+    #backButton:hover {
+      background-color: white;
+      color: #667eea;
+      border-color: white;
+      transform: translateX(-3px);
+    }
+    
+    #backButton svg {
+      fill: currentColor;
+      margin-right: 4px;
+    }
+    
+    /* 头像容器样式 - 改用渐变圆形 */
+    .avatar-container {
+      position: relative;
+      display: inline-block;
+    }
+    
+    .avatar-circle {
+      width: 40px;
+      height: 40px;
+      border-radius: 50%;
+      background: linear-gradient(135deg, #667eea, #764ba2);
+      border: 2px solid white;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+      transition: all 0.3s;
+      color: white;
+      font-weight: 600;
+      font-size: 1.1rem;
+    }
+    
+    .avatar-circle:hover {
+      transform: scale(1.05);
+      box-shadow: 0 0 0 3px rgba(255,255,255,0.3);
+    }
+    
+    /* 下拉菜单样式 */
+    .avatar-dropdown {
+      display: none;
+      position: absolute;
+      top: 50px;
+      right: 0;
+      background-color: white;
+      min-width: 160px;
+      box-shadow: 0 5px 20px rgba(0,0,0,0.15);
+      border-radius: 12px;
+      z-index: 1000;
+      overflow: hidden;
+      border: none;
+    }
+    
+    .avatar-dropdown a, .avatar-dropdown form button {
+      display: block;
+      padding: 10px 16px;
+      width: 100%;
+      color: #333;
+      background: white;
+      border: none;
+      text-align: left;
+      text-decoration: none;
+      font-size: 14px;
+      transition: all 0.2s;
+    }
+    
+    .avatar-dropdown a:hover, .avatar-dropdown form button:hover {
+      background: linear-gradient(135deg, #f5f7fa, #e9ecef);
+      color: #667eea;
+      padding-left: 20px;
+    }
+    
+    .avatar-dropdown form button.text-danger:hover {
+      color: #dc3545 !important;
+      background: #fee;
+    }
+    
+    /* 登录注册按钮样式 */
+    .btn-outline-light {
+      border: 2px solid white;
+      color: white;
+      border-radius: 25px;
+      padding: 0.4rem 1.2rem;
+      font-weight: 500;
+      transition: all 0.3s;
+    }
+    
+    .btn-outline-light:hover {
+      background-color: white;
+      color: #667eea;
+      transform: scale(1.05);
+    }
+    
+    .btn-light {
+      background-color: white;
+      color: #667eea;
+      border: none;
+      border-radius: 25px;
+      padding: 0.4rem 1.2rem;
+      font-weight: 500;
+      transition: all 0.3s;
+    }
+    
+    .btn-light:hover {
+      transform: scale(1.05);
+      box-shadow: 0 5px 15px rgba(255,255,255,0.3);
+    }
+    
+    /* 欢迎语样式 */
+    .navbar .text-white {
+      color: rgba(255,255,255,0.9) !important;
+      font-weight: 500;
+    }
+    
+    /* 移动端菜单样式 */
+    .navbar-toggler {
+      border-color: rgba(255,255,255,0.5);
+    }
+    
+    .navbar-toggler-icon {
+      background-image: url("data:image/svg+xml,%3csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 30 30'%3e%3cpath stroke='rgba%28255, 255, 255, 0.8%29' stroke-linecap='round' stroke-miterlimit='10' stroke-width='2' d='M4 7h22M4 15h22M4 23h22'/%3e%3c/svg%3e");
+    }
+    
+    /* 下拉菜单动画 */
+    @keyframes slideDown {
+      from {
+        opacity: 0;
+        transform: translateY(-10px);
+      }
+      to {
+        opacity: 1;
+        transform: translateY(0);
+      }
+    }
+    
+    .avatar-dropdown[style*="block"] {
+      animation: slideDown 0.2s ease;
+    }
+    
+    /* 主内容区域 */
+    main {
+      min-height: calc(100vh - 72px);
+    }
+
+    /* 全局消息提示样式 */
+    .global-toast-container {
+      position: fixed;
+      bottom: 20px;
+      right: 20px;
+      z-index: 9999;
+      pointer-events: none;
+    }
+
+    .global-toast {
+      pointer-events: auto;
+      min-width: 300px;
+      margin-bottom: 10px;
+      border: none;
+      border-radius: 10px;
+      overflow: hidden;
+      box-shadow: 0 5px 20px rgba(0,0,0,0.15);
+      animation: slideInRight 0.3s ease, fadeOut 0.5s ease 4.5s forwards;
+    }
+
+    @keyframes slideInRight {
+      from {
+        transform: translateX(100%);
+        opacity: 0;
+      }
+      to {
+        transform: translateX(0);
+        opacity: 1;
+      }
+    }
+
+    @keyframes fadeOut {
+      from {
+        opacity: 1;
+        transform: translateX(0);
+      }
+      to {
+        opacity: 0;
+        transform: translateX(100%);
+        display: none;
+      }
+    }
+
+    .global-toast-header {
+      padding: 10px 15px;
+      border-bottom: none;
+      display: flex;
+      align-items: center;
+    }
+
+    .global-toast-header.bg-success { background: linear-gradient(135deg, #28a745, #20c997); }
+    .global-toast-header.bg-danger { background: linear-gradient(135deg, #dc3545, #c82333); }
+    .global-toast-header.bg-warning { background: linear-gradient(135deg, #ffc107, #fd7e14); }
+    .global-toast-header.bg-info { background: linear-gradient(135deg, #17a2b8, #138496); }
+
+    .global-toast-header i {
+      font-size: 1rem;
+      margin-right: 8px;
+    }
+
+    .global-toast-header .me-auto {
+      margin-right: auto;
+      font-weight: 600;
+    }
+
+    .global-toast-header .btn-close-white {
+      filter: brightness(0) invert(1);
+      opacity: 0.8;
+      background: none;
+      border: none;
+      font-size: 1rem;
+      cursor: pointer;
+    }
+
+    .global-toast-header .btn-close-white:hover {
+      opacity: 1;
+    }
+
+    .global-toast-body {
+      padding: 12px 15px;
+      font-size: 14px;
+      color: #333;
+      background: white;
+    }
+  </style>
+  {% block extra_css %}{% endblock %}
+</head>
+<body>
+
+<nav class="navbar navbar-expand-lg">
+  <div class="container-fluid">
+    <div class="d-flex align-items-center">
+      <button id="backButton" class="btn me-3" onclick="goBack()">
+        <svg width="16" height="16" fill="currentColor" viewBox="0 0 16 16">
+          <path fill-rule="evenodd" d="M15 8a.5.5 0 0 0-.5-.5H2.707l3.147-3.146a.5.5 0 1 0-.708-.708l-4 4a.5.5 0 0 0 0 .708l4 4a.5.5 0 0 0 .708-.708L2.707 8.5H14.5A.5.5 0 0 0 15 8z"/>
+        </svg>
+        返回
+      </button>
+      <a class="navbar-brand fw-bold" href="{% url 'index' %}">
+        <i class="fas fa-brain me-2"></i>心屿
+      </a>
+    </div>
+    <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbarNav"
+      aria-controls="navbarNav" aria-expanded="false" aria-label="切换导航">
+      <span class="navbar-toggler-icon"></span>
+    </button>
+
+    <div class="collapse navbar-collapse" id="navbarNav">
+      <ul class="navbar-nav me-auto mb-2 mb-lg-0">
+        <li class="nav-item">
+          <a class="nav-link {% if request.path == '/' %}active{% endif %}" href="{% url 'index' %}">
+            <i class="fas fa-home me-1"></i>主页
+          </a>
+        </li>
+        <li class="nav-item">
+          <a class="nav-link {% if '/assessments/' in request.path %}active{% endif %}" href="{% url 'assessments:start' %}">
+            <i class="fas fa-clipboard-list me-1"></i>心理评估
+          </a>
+        </li>
+        <li class="nav-item">
+          <a class="nav-link {% if request.resolver_match.url_name == 'community_home' %}active{% endif %}" href="{% url 'community:community_home' %}">
+            <i class="fas fa-users me-1"></i>心理社区
+          </a>
+        </li>
+        <li class="nav-item">
+          <a class="nav-link {% if 'group' in request.resolver_match.url_name %}active{% endif %}" href="{% url 'community:group_list' %}">
+            <i class="fas fa-user-friends me-1"></i>支持小组
+          </a>
+        </li>
+        <li class="nav-item">
+          <a class="nav-link {% if request.resolver_match.app_name == 'chatbot' %}active{% endif %}" href="{% url 'chatbot:chat_home' %}">
+              <i class="fas fa-tree me-1"></i>情绪树洞
+          </a>
+        </li>
+        <li class="nav-item">
+          <a class="nav-link {% if request.resolver_match.app_name == 'analytics' %}active{% endif %}" href="{% url 'analytics:heatmap' %}">
+              <i class="fas fa-chart-line me-1"></i>情绪分析
+          </a>
+        </li>
+        <li class="nav-item">
+          <a class="nav-link {% if request.resolver_match.url_name == 'camera' %}active{% endif %}" 
+             href="{% url 'emotion:camera' %}">
+              <i class="fas fa-camera me-1"></i>情绪相机
+          </a>
+        </li>
+        <li class="nav-item">
+          <a class="nav-link {% if request.resolver_match.app_name == 'wellness' %}active{% endif %}"
+             href="{% url 'wellness:breathing' %}">
+            <i class="fas fa-wind me-1"></i>静心呼吸
+          </a>
+        </li>
+        
+        <!-- 在线咨询：咨询师仅辅导员端，普通用户仅学生端；未登录保留两项 -->
+        <li class="nav-item dropdown">
+          <a class="nav-link dropdown-toggle" href="#" role="button" data-bs-toggle="dropdown" aria-expanded="false">
+            <i class="fas fa-video me-1"></i>在线咨询
+          </a>
+          <ul class="dropdown-menu">
+            {% if user.is_authenticated and user.is_counselor %}
+            <li><a class="dropdown-item" href="{% url 'counseling:counselor_dashboard' %}">
+              <i class="fas fa-chalkboard-teacher me-2"></i>辅导员端
+            </a></li>
+            {% elif user.is_authenticated %}
+            <li><a class="dropdown-item" href="{% url 'counseling:student_dashboard' %}">
+              <i class="fas fa-user-graduate me-2"></i>学生端
+            </a></li>
+            <li><hr class="dropdown-divider"></li>
+            <li><a class="dropdown-item" href="{% url 'counseling:student_dashboard' %}">
+              <i class="fas fa-calendar-plus me-2"></i>预约咨询
+            </a></li>
+            {% else %}
+            <li><a class="dropdown-item" href="{% url 'counseling:counselor_dashboard' %}">
+              <i class="fas fa-chalkboard-teacher me-2"></i>辅导员端
+            </a></li>
+            <li><a class="dropdown-item" href="{% url 'counseling:student_dashboard' %}">
+              <i class="fas fa-user-graduate me-2"></i>学生端
+            </a></li>
+            <li><hr class="dropdown-divider"></li>
+            <li><a class="dropdown-item" href="{% url 'counseling:student_dashboard' %}">
+              <i class="fas fa-calendar-plus me-2"></i>预约咨询
+            </a></li>
+            {% endif %}
+          </ul>
+        </li>
+      </ul>
+
+      <div class="d-flex align-items-center position-relative">
+        {% if user.is_authenticated %}
+        <span class="text-white me-3">
+          <i class="fas fa-user-circle me-1"></i>{{ user.username }}
+        </span>
+        <div class="avatar-container">
+          <div class="avatar-circle" id="avatarToggle">
+            {{ user.username|first|upper }}
+          </div>
+          <div id="avatarMenu" class="avatar-dropdown">
+            <a href="{% url 'accounts:self_space' %}">
+              <i class="fas fa-user me-2" style="color: #667eea;"></i>个人空间
+            </a>
+            <a href="{% url 'accounts:profile' %}">
+              <i class="fas fa-edit me-2" style="color: #28a745;"></i>编辑资料
+            </a>
+            <a href="{% url 'accounts:change_password' %}">
+              <i class="fas fa-key me-2" style="color: #ffc107;"></i>修改密码
+            </a>
+            {% if user.is_counselor or user.is_staff %}
+            <a href="{% url 'counseling:counselor_management' %}">
+              <i class="fas fa-user-md me-2" style="color: #17a2b8;"></i>咨询师管理
+            </a>
+            {% endif %}
+            <form method="post" action="{% url 'accounts:logout' %}">
+              {% csrf_token %}
+              <button type="submit" class="text-danger">
+                <i class="fas fa-sign-out-alt me-2"></i>退出登录
+              </button>
+            </form>
+          </div>
+        </div>
+        {% else %}
+        <a href="{% url 'accounts:login' %}" class="btn btn-outline-light btn-sm me-2">
+          <i class="fas fa-sign-in-alt me-1"></i>登录
+        </a>
+        <a href="{% url 'accounts:register' %}" class="btn btn-light btn-sm">
+          <i class="fas fa-user-plus me-1"></i>注册
+        </a>
+        {% endif %}
+      </div>
+    </div>
+  </div>
+</nav>
+
+<!-- 全局消息提示 - 右下角 -->
+{% if messages %}
+<div class="global-toast-container">
+    {% for message in messages %}
+    <div class="global-toast" role="alert" aria-live="assertive" aria-atomic="true">
+        <div class="global-toast-header 
+            {% if message.tags == 'success' %}bg-success
+            {% elif message.tags == 'error' %}bg-danger
+            {% elif message.tags == 'warning' %}bg-warning
+            {% else %}bg-info{% endif %} text-white">
+            <i class="fas fa-{% if message.tags == 'success' %}check-circle
+                         {% elif message.tags == 'error' %}exclamation-circle
+                         {% elif message.tags == 'warning' %}exclamation-triangle
+                         {% else %}info-circle{% endif %}"></i>
+            <span class="me-auto">
+                {% if message.tags == 'success' %}成功
+                {% elif message.tags == 'error' %}错误
+                {% elif message.tags == 'warning' %}警告
+                {% else %}提示{% endif %}
+            </span>
+            <button type="button" class="btn-close-white" onclick="this.closest('.global-toast').style.animation='fadeOut 0.3s ease forwards'; setTimeout(() => this.closest('.global-toast').remove(), 300);">×</button>
+        </div>
+        <div class="global-toast-body">
+            {{ message }}
+        </div>
+    </div>
+    {% endfor %}
+</div>
+{% endif %}
+
+<main class="container mt-4">
+  {% block content %}{% endblock %}
+</main>
+
+<!-- Bootstrap JS -->
+<script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>
+
+<!-- 全局脚本 -->
+<script>
+  // 自动隐藏消息提示
+  document.addEventListener("DOMContentLoaded", function () {
+    // 5秒后隐藏所有toast
+    setTimeout(function() {
+      document.querySelectorAll('.global-toast').forEach(function(toast) {
+        toast.style.animation = 'fadeOut 0.5s ease forwards';
+        setTimeout(function() {
+          if (toast.parentNode) {
+            toast.remove();
+          }
+        }, 500);
+      });
+    }, 5000);
+
+    // 头像下拉菜单
+    const avatarToggle = document.getElementById("avatarToggle");
+    const avatarMenu = document.getElementById("avatarMenu");
+
+    if (avatarToggle) {
+      avatarToggle.addEventListener("click", function (e) {
+        e.stopPropagation();
+        if (avatarMenu.style.display === "block") {
+          avatarMenu.style.display = "none";
+        } else {
+          avatarMenu.style.display = "block";
+        }
+      });
+    }
+
+    document.addEventListener("click", function (e) {
+      if (avatarMenu && !avatarMenu.contains(e.target) && e.target !== avatarToggle) {
+        avatarMenu.style.display = "none";
+      }
+    });
+
+    // 返回按钮显示逻辑
+    const backButton = document.getElementById("backButton");
+    const currentPath = window.location.pathname;
+    
+    if (currentPath === '/' || currentPath === '' || 
+        currentPath === '/accounts/login/' || 
+        currentPath === '/accounts/register/') {
+      backButton.style.display = 'none';
+    } else {
+      backButton.style.display = 'inline-block';
+    }
+  });
+
+  // 返回上一页函数
+  function goBack() {
+    if (window.history.length > 1) {
+      window.history.back();
+    } else {
+      window.location.href = "{% url 'index' %}";
+    }
+  }
+</script>
+
+{% block extra_js %}{% endblock %}
+</body>
+</html>

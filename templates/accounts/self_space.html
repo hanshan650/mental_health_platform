@@ -1,0 +1,992 @@
+{% extends 'base.html' %}
+{% load static %}
+
+{% block title %}个人空间{% endblock %}
+
+{% block extra_css %}
+<style>
+.personal-card {
+    border: none;
+    border-radius: 15px;
+    box-shadow: 0 5px 20px rgba(0,0,0,0.1);
+    transition: all 0.3s ease;
+    overflow: hidden;
+    margin-bottom: 20px;
+}
+
+.personal-card:hover {
+    transform: translateY(-5px);
+    box-shadow: 0 15px 30px rgba(102, 126, 234, 0.2);
+}
+
+.personal-card .card-header {
+    background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+    color: white;
+    border-radius: 15px 15px 0 0;
+    padding: 15px 20px;
+    border: none;
+}
+
+.personal-card .card-header h4, 
+.personal-card .card-header h5 {
+    margin: 0;
+    font-weight: 600;
+}
+
+.personal-card .card-header i {
+    margin-right: 8px;
+}
+
+
+/* 用户信息卡片 */
+.profile-card {
+    background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+    color: white;
+    border: none;
+}
+
+.profile-card .card-body {
+    padding: 30px 20px;
+}
+
+.avatar-wrapper {
+    position: relative;
+    width: 120px;
+    height: 120px;
+    margin: 0 auto 15px;
+}
+
+.avatar-img {
+    width: 100%;
+    height: 100%;
+    border-radius: 50%;
+    border: 4px solid white;
+    object-fit: cover;
+    box-shadow: 0 5px 15px rgba(0,0,0,0.2);
+}
+
+.edit-profile-btn {
+    background-color: rgba(255,255,255,0.2);
+    color: white;
+    border: 2px solid white;
+    border-radius: 25px;
+    padding: 8px 25px;
+    font-weight: 600;
+    transition: all 0.3s;
+    text-decoration: none;
+    display: inline-block;
+    margin-top: 10px;
+}
+
+.edit-profile-btn:hover {
+    background-color: white;
+    color: #667eea;
+    transform: scale(1.05);
+}
+
+.user-stats {
+    display: flex;
+    justify-content: space-around;
+    margin-top: 20px;
+    padding-top: 20px;
+    border-top: 1px solid rgba(255,255,255,0.2);
+}
+
+.stat-item {
+    text-align: center;
+}
+
+.stat-value {
+    display: block;
+    font-size: 24px;
+    font-weight: bold;
+    line-height: 1.2;
+}
+
+.stat-label {
+    display: block;
+    font-size: 12px;
+    opacity: 0.9;
+}
+
+/* 情绪趋势卡片 */
+.emotion-card {
+    background: linear-gradient(135deg, #f5f7fa 0%, #e9ecef 100%);
+    border-radius: 15px;
+    padding: 20px;
+    margin-bottom: 20px;
+}
+
+.emotion-chart-container {
+    height: 300px;
+    margin: 20px 0;
+}
+
+.time-range {
+    display: flex;
+    gap: 10px;
+    margin-bottom: 20px;
+}
+
+.time-btn {
+    background: white;
+    border: 1px solid #dee2e6;
+    border-radius: 20px;
+    padding: 5px 15px;
+    font-size: 14px;
+    color: #6c757d;
+    cursor: pointer;
+    transition: all 0.3s;
+}
+
+.time-btn:hover,
+.time-btn.active {
+    background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+    color: white;
+    border-color: transparent;
+}
+
+/* 情绪统计卡片 */
+.stats-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+    gap: 15px;
+    margin-bottom: 20px;
+}
+
+.stat-card {
+    background: white;
+    border-radius: 12px;
+    padding: 15px;
+    text-align: center;
+    box-shadow: 0 2px 10px rgba(0,0,0,0.05);
+}
+
+.stat-card i {
+    font-size: 24px;
+    color: #667eea;
+    margin-bottom: 8px;
+}
+
+.stat-card .number {
+    display: block;
+    font-size: 28px;
+    font-weight: bold;
+    color: #333;
+    line-height: 1.2;
+}
+
+.stat-card .label {
+    display: block;
+    font-size: 12px;
+    color: #999;
+}
+
+/* 情绪标签 */
+.emotion-badge {
+    display: inline-block;
+    padding: 4px 12px;
+    border-radius: 20px;
+    font-size: 12px;
+    font-weight: 500;
+    margin-right: 5px;
+    margin-bottom: 5px;
+}
+
+.emotion-positive { background: #d4edda; color: #155724; }
+.emotion-neutral { background: #fff3cd; color: #856404; }
+.emotion-negative { background: #f8d7da; color: #721c24; }
+.emotion-anxiety { background: #cce5ff; color: #004085; }
+.emotion-anger { background: #f8d7da; color: #842029; }
+
+/* 小组和帖子卡片 */
+.group-card, .post-card, .assessment-card {
+    border: none;
+    border-radius: 12px;
+    box-shadow: 0 3px 10px rgba(0,0,0,0.08);
+    transition: all 0.3s ease;
+    height: 100%;
+    overflow: hidden;
+}
+
+.group-card:hover, .post-card:hover, .assessment-card:hover {
+    transform: translateY(-5px);
+    box-shadow: 0 10px 25px rgba(102, 126, 234, 0.15);
+}
+
+.group-card .card-body, .post-card .card-body, .assessment-card .card-body {
+    padding: 20px;
+}
+
+.group-title, .post-title, .assessment-title {
+    color: #333;
+    font-weight: 600;
+    margin-bottom: 10px;
+    font-size: 18px;
+}
+
+.group-desc, .assessment-desc {
+    color: #666;
+    font-size: 14px;
+    margin-bottom: 15px;
+    line-height: 1.5;
+}
+
+.group-meta, .assessment-meta {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+    margin-bottom: 10px;
+}
+
+.group-badge {
+    background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+    color: white;
+    padding: 3px 10px;
+    border-radius: 20px;
+    font-size: 11px;
+    font-weight: 500;
+}
+
+.group-badge.secondary {
+    background: #6c757d;
+}
+
+/* 压力等级标签 */
+.stress-badge {
+    padding: 3px 10px;
+    border-radius: 20px;
+    font-size: 11px;
+    font-weight: 500;
+    color: white;
+}
+
+.stress-low { background: #28a745; }
+.stress-medium { background: #ffc107; color: #333; }
+.stress-high { background: #dc3545; }
+
+.group-footer, .post-footer, .assessment-footer {
+    background: #f8f9fa;
+    padding: 12px 20px;
+    border-top: 1px solid #dee2e6;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    font-size: 12px;
+    color: #999;
+}
+
+.post-actions {
+    display: flex;
+    gap: 10px;
+}
+
+.btn-action {
+    background: white;
+    border: 1px solid #dee2e6;
+    border-radius: 20px;
+    padding: 4px 15px;
+    font-size: 12px;
+    color: #666;
+    text-decoration: none;
+    transition: all 0.3s;
+}
+
+.btn-action:hover {
+    background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+    color: white;
+    border-color: transparent;
+}
+
+.btn-danger-action {
+    background: white;
+    border: 1px solid #dc3545;
+    border-radius: 20px;
+    padding: 4px 15px;
+    font-size: 12px;
+    color: #dc3545;
+    text-decoration: none;
+    transition: all 0.3s;
+}
+
+.btn-danger-action:hover {
+    background: #dc3545;
+    color: white;
+}
+
+.empty-state {
+    text-align: center;
+    padding: 40px 20px;
+    background: #f8f9fa;
+    border-radius: 12px;
+    color: #999;
+}
+
+.empty-state i {
+    font-size: 48px;
+    margin-bottom: 15px;
+    color: #dee2e6;
+}
+
+/* 查看详情链接 */
+.view-detail {
+    color: #667eea;
+    text-decoration: none;
+    font-weight: 500;
+}
+
+.view-detail:hover {
+    text-decoration: underline;
+}
+
+/* 修复图表容器高度问题 */
+.personal-card .card-body {
+    padding: 25px;
+    overflow: hidden;  /* 防止内容溢出 */
+}
+
+/* 趋势图容器 */
+.personal-card .card-body > div:has(#emotionTrendChart) {
+    height: 180px !important;
+    position: relative;
+    overflow: hidden;
+}
+
+/* 饼图容器 */
+.personal-card .card-body .row > div {
+    height: auto;
+}
+
+.personal-card .card-body .row > div:first-child {
+    padding-right: 5px;
+}
+
+.personal-card .card-body .row > div:last-child {
+    padding-left: 5px;
+}
+
+/* 确保画布不会超出容器 */
+canvas {
+    max-width: 100%;
+    height: auto !important;
+    display: block;
+}
+
+#emotionTrendChart {
+    max-height: 180px;
+    width: 100% !important;
+}
+
+#emotionPieChart {
+    max-height: 120px;
+    width: 100% !important;
+}
+</style>
+{% endblock %}
+
+
+{% block content %}
+<div class="container mt-4">
+    <div class="row">
+        <!-- 左侧：个人信息 + 情绪趋势 -->
+        <div class="col-lg-4 mb-4">
+            <!-- 个人信息卡片 -->
+            <div class="personal-card profile-card mb-4">
+                <div class="card-body text-center">
+                    <div class="avatar-wrapper">
+                        <img src="{% static 'images/1.jpg' %}" class="avatar-img" alt="头像">
+                    </div>
+                    <h4>{{ user.username }}</h4>
+                    <p class="mb-3" style="color: rgba(255,255,255,0.9);">
+                        <i class="fas fa-envelope me-2"></i>{{ user.email }}
+                    </p>
+                    <a href="{% url 'accounts:profile' %}" class="edit-profile-btn">
+                        <i class="fas fa-edit me-2"></i>编辑资料
+                    </a>
+                    
+                    <div class="user-stats">
+                        <div class="stat-item">
+                            <span class="stat-value">{{ user_groups|length }}</span>
+                            <span class="stat-label">加入小组</span>
+                        </div>
+                        <div class="stat-item">
+                            <span class="stat-value">{{ posts|length }}</span>
+                            <span class="stat-label">发布帖子</span>
+                        </div>
+                        <div class="stat-item">
+                            <span class="stat-value">{{ assessments|length }}</span>
+                            <span class="stat-label">评估次数</span>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- 情绪趋势卡片 - 放在左侧 -->
+            <div class="personal-card">
+                <div class="card-header d-flex justify-content-between align-items-center">
+                    <h5 class="mb-0">
+                        <i class="fas fa-chart-line"></i>情绪趋势
+                    </h5>
+                    <div class="time-range">
+                        <span class="time-btn active" data-days="7">7天</span>
+                        <span class="time-btn" data-days="30">30天</span>
+                        <span class="time-btn" data-days="90">90天</span>
+                    </div>
+                </div>
+                <div class="card-body">
+                    <!-- 情绪统计卡片（精简版） -->
+                    <div class="stats-grid mb-3" style="grid-template-columns: 1fr 1fr;">
+                        <div class="stat-card">
+                            <i class="fas fa-smile"></i>
+                            <span class="number" id="avgScore">0.00</span>
+                            <span class="label">平均分</span>
+                        </div>
+                        <div class="stat-card">
+                            <i class="fas fa-chart-line"></i>
+                            <span class="number" id="trend">--</span>
+                            <span class="label">趋势</span>
+                        </div>
+                    </div>
+
+                    <!-- 情绪趋势图 -->
+                    <div style="height: 180px;">
+                        <canvas id="emotionTrendChart"></canvas>
+                    </div>
+
+                    <!-- 情绪分布和近期记录 -->
+                    <div class="row mt-3">
+                        <div class="col-6">
+                            <h6 class="mb-2 small"><i class="fas fa-chart-pie me-1" style="color: #667eea;"></i>情绪分布</h6>
+                            <canvas id="emotionPieChart" style="height: 120px;"></canvas>
+                        </div>
+                        <div class="col-6">
+                            <h6 class="mb-2 small"><i class="fas fa-history me-1" style="color: #667eea;"></i>近期记录</h6>
+                            <div id="recentEmotions" style="max-height: 120px; overflow-y: auto; font-size: 11px;">
+                                <!-- 动态加载 -->
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- 右侧：其他内容（完全保留原有代码） -->
+        <div class="col-lg-8">
+            <!-- 我的问卷历史 - 完全保留原有代码 -->
+            <div class="personal-card">
+                <div class="card-header d-flex justify-content-between align-items-center">
+                    <h5 class="mb-0"><i class="fas fa-clipboard-list"></i>最近评估</h5>
+                </div>
+                <div class="card-body">
+                    {% if assessments %}
+                    <div class="row row-cols-1 g-3">
+                        {% for assessment in assessments %}
+                        <div class="col">
+                            <div class="assessment-card">
+                                <div class="card-body">
+                                    <div class="d-flex justify-content-between align-items-start">
+                                        <h5 class="assessment-title">心理评估 · {{ assessment.created_at|date:"Y-m-d" }}</h5>
+                                        <span class="stress-badge 
+                                            {% if assessment.stress_level == '低' %}stress-low
+                                            {% elif assessment.stress_level == '中' %}stress-medium
+                                            {% else %}stress-high{% endif %}">
+                                            {{ assessment.stress_level }}压力
+                                        </span>
+                                    </div>
+                                    <div class="row mt-2">
+                                        <div class="col-7">
+                                            <small class="text-muted">压力分数</small>
+                                            <div class="d-flex align-items-center">
+                                                <div class="progress flex-grow-1 me-2" style="height: 6px;">
+                                                    <div class="progress-bar bg-primary" role="progressbar" 
+                                                        style="width: {{ assessment.stress_score }}%;" 
+                                                        aria-valuenow="{{ assessment.stress_score }}" 
+                                                        aria-valuemin="0" aria-valuemax="100">
+                                                    </div>
+                                                </div>
+                                                <span class="small">{{ assessment.stress_score }}</span>
+                                            </div>
+                                        </div>
+                                        {% comment %} <div class="col-5">
+                                            <small class="text-muted">完成进度</small>
+                                            <div>{{ assessment.answer_count }}/5 题</div>
+                                        </div> {% endcomment %}
+                                    </div>
+                                    {% if assessment.ai_summary %}
+                                    <div class="mt-2 small text-muted">
+                                        <i class="fas fa-robot me-1" style="color: #667eea;"></i>
+                                        {{ assessment.ai_summary|truncatechars:50 }}
+                                    </div>
+                                    {% endif %}
+                                </div>
+                                <div class="assessment-footer py-2 px-3">
+                                    <small>
+                                        <i class="far fa-clock me-1"></i>
+                                        {% if assessment.completed_at %}
+                                            完成于 {{ assessment.completed_at|date:"m-d H:i" }}
+                                        {% else %}
+                                            创建于 {{ assessment.created_at|date:"m-d H:i" }}
+                                        {% endif %}
+                                    </small>
+                                    <a href="{% url 'assessments:detail' assessment.id %}" class="view-detail small">
+                                        详情 <i class="fas fa-chevron-right ms-1" style="font-size: 10px;"></i>
+                                    </a>
+                                </div>
+                            </div>
+                        </div>
+                        {% endfor %}
+                    </div>
+                    
+                    {% if total_assessments > 2 %}
+                    <div class="text-center mt-2">
+                        <a href="{% url 'assessments:history' %}" class="btn btn-outline-primary btn-sm">
+                            查看其他评估
+                        </a>
+                    </div>
+                    {% endif %}
+                    
+                    {% else %}
+                    <div class="empty-state py-4">
+                        <i class="fas fa-clipboard-list fa-2x mb-2" style="color: #dee2e6;"></i>
+                        <p class="mb-2 small">还没有进行过心理评估</p>
+                        <a href="{% url 'assessments:start' %}" class="btn btn-primary btn-sm">开始首次评估</a>
+                    </div>
+                    {% endif %}
+                </div>
+            </div>
+
+            <!-- 我的小组 - 完全保留原有代码 -->
+            <div class="personal-card mt-4">
+                <div class="card-header">
+                    <h5 class="mb-0"><i class="fas fa-users"></i>我的小组</h5>
+                </div>
+                <div class="card-body">
+                    {% if user_groups %}
+                    <div class="row row-cols-1 row-cols-md-2 g-3">
+                        {% for group in user_groups %}
+                        <div class="col">
+                            <a href="{% url 'community:group_detail' group.id %}" class="text-decoration-none">
+                                <div class="group-card">
+                                    <div class="card-body">
+                                        <h5 class="group-title">{{ group.name }}</h5>
+                                        <p class="group-desc">{{ group.description|truncatechars:60 }}</p>
+                                        <div class="group-meta">
+                                            <span class="group-badge">{{ group.get_category_display }}</span>
+                                            {% if group.is_private %}
+                                                <span class="group-badge secondary">私密</span>
+                                            {% else %}
+                                                <span class="group-badge">公开</span>
+                                            {% endif %}
+                                        </div>
+                                    </div>
+                                    <div class="group-footer">
+                                        <span><i class="fas fa-user me-1"></i>{{ group.get_member_count }}/{{ group.max_members }}</span>
+                                        <span><i class="fas fa-calendar me-1"></i>{{ group.created_at|date:"Y-m-d" }}</span>
+                                    </div>
+                                </div>
+                            </a>
+                        </div>
+                        {% endfor %}
+                    </div>
+                    {% else %}
+                    <div class="empty-state">
+                        <i class="fas fa-users"></i>
+                        <p class="mb-2">你还没有加入任何小组</p>
+                        <a href="{% url 'community:group_list' %}" class="btn btn-primary btn-sm">浏览小组</a>
+                    </div>
+                    {% endif %}
+                </div>
+            </div>
+
+            <!-- 我的帖子 - 完全保留原有代码 -->
+            <div class="personal-card mt-4">
+                <div class="card-header">
+                    <h5 class="mb-0"><i class="fas fa-file-alt"></i>我的帖子</h5>
+                </div>
+                <div class="card-body">
+                    {% if posts %}
+                    <div class="row row-cols-1 row-cols-md-2 g-3">
+                        {% for post in posts|slice:":4" %}
+                        <div class="col">
+                            <div class="post-card">
+                                <a href="{% url 'community:post_detail' post.id %}" class="text-decoration-none">
+                                    <div class="card-body">
+                                        <h5 class="post-title">{{ post.title }}</h5>
+                                        <div class="group-meta mb-2">
+                                            <span class="group-badge">{{ post.get_category_display }}</span>
+                                        </div>
+                                        <p class="group-desc">{{ post.content|truncatechars:60 }}</p>
+                                    </div>
+                                </a>
+                                <div class="post-footer">
+                                    <span><i class="fas fa-comment me-1"></i>{{ post.comments.count }}</span>
+                                    <span><i class="fas fa-clock me-1"></i>{{ post.created_at|date:"Y-m-d" }}</span>
+                                    <div class="post-actions">
+                                        <a href="{% url 'community:edit_post' post.id %}" class="btn-action">
+                                            <i class="fas fa-edit"></i>编辑
+                                        </a>
+                                        <form action="{% url 'community:delete_post' post.id %}" method="post" class="d-inline" onsubmit="return confirm('确认删除该帖子？');">
+                                            {% csrf_token %}
+                                            <button type="submit" class="btn-danger-action">
+                                                <i class="fas fa-trash me-1"></i>删除
+                                            </button>
+                                        </form>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                        {% endfor %}
+                    </div>
+                    
+                    {% if posts|length > 4 %}
+                    <div class="text-center mt-3">
+                        <a href="{% url 'community:forum_list' %}" class="btn btn-outline-primary btn-sm">查看更多帖子</a>
+                    </div>
+                    {% endif %}
+                    
+                    {% else %}
+                    <div class="empty-state">
+                        <i class="fas fa-file-alt"></i>
+                        <p class="mb-2">还没有发布任何帖子</p>
+                        <a href="{% url 'community:create_post' %}" class="btn btn-primary btn-sm">发布帖子</a>
+                    </div>
+                    {% endif %}
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+<script>
+// 情绪趋势图表
+let trendChart, pieChart;
+
+async function loadEmotionData(days = 7) {
+    try {
+        console.log(`正在加载${days}天数据...`);
+        
+        const response = await fetch(`/analytics/heatmap/data/?days=${days}`);
+        const data = await response.json();
+        
+        console.log('API返回数据:', data);
+        
+        // 获取画布并清空
+        const trendCanvas = document.getElementById('emotionTrendChart');
+        const pieCanvas = document.getElementById('emotionPieChart');
+        
+        if (!trendCanvas || !pieCanvas) return;
+        
+        // 获取父容器宽度
+        const trendContainer = trendCanvas.parentElement;
+        const pieContainer = pieCanvas.parentElement;
+        
+        // 强制设置画布尺寸
+        trendCanvas.width = trendContainer.clientWidth || 300;
+        trendCanvas.height = 180;
+        trendCanvas.style.width = '100%';
+        trendCanvas.style.height = '180px';
+        
+        pieCanvas.width = pieContainer.clientWidth || 150;
+        pieCanvas.height = 120;
+        pieCanvas.style.width = '100%';
+        pieCanvas.style.height = '120px';
+        
+        // 清空画布内容
+        const trendCtx = trendCanvas.getContext('2d');
+        const pieCtx = pieCanvas.getContext('2d');
+        trendCtx.clearRect(0, 0, trendCanvas.width, trendCanvas.height);
+        pieCtx.clearRect(0, 0, pieCanvas.width, pieCanvas.height);
+        
+        // 销毁旧图表
+        if (trendChart) {
+            trendChart.destroy();
+            trendChart = null;
+        }
+        if (pieChart) {
+            pieChart.destroy();
+            pieChart = null;
+        }
+        
+        if (data && data.data) {
+            // 过滤出有记录的天数
+            const validData = data.data.filter(d => d.has_data);
+            console.log('有数据的天数:', validData.length);
+            
+            if (validData.length === 0) {
+                document.getElementById('avgScore').textContent = '0.00';
+                document.getElementById('trend').textContent = '无数据';
+                
+                // 显示无数据提示
+                trendCtx.font = '14px Arial';
+                trendCtx.fillStyle = '#999';
+                trendCtx.textAlign = 'center';
+                trendCtx.fillText('暂无数据', trendCanvas.width/2, trendCanvas.height/2);
+                
+                pieCtx.font = '14px Arial';
+                pieCtx.fillStyle = '#999';
+                pieCtx.textAlign = 'center';
+                pieCtx.fillText('暂无数据', pieCanvas.width/2, pieCanvas.height/2);
+                return;
+            }
+            
+            // 提取分数和日期
+            const scores = validData.map(d => d.score);
+            const dates = validData.map(d => {
+                const [year, month, day] = d.date.split('-');
+                return `${month}-${day}`;
+            });
+            
+            // 计算平均分
+            const sum = scores.reduce((a, b) => a + b, 0);
+            const avg = sum / scores.length;
+            document.getElementById('avgScore').textContent = avg.toFixed(2);
+            
+            // 计算趋势
+            if (scores.length >= 2) {
+                const first = scores[0];
+                const last = scores[scores.length-1];
+                const trend = last > first ? '上升' : '下降';
+                document.getElementById('trend').textContent = trend;
+                
+                const trendEl = document.getElementById('trend');
+                trendEl.style.color = trend === '上升' ? '#28a745' : '#dc3545';
+            }
+            
+            // 绘制趋势图
+            drawTrendChart(dates, scores);
+            
+            // 绘制饼图
+            drawPieChart(validData);
+            
+            // 显示近期记录
+            showRecentRecords(validData.slice(-5).reverse());
+        }
+    } catch (error) {
+        console.error('加载失败:', error);
+        document.getElementById('avgScore').textContent = '错误';
+    }
+}
+
+function drawTrendChart(labels, data) {
+    const canvas = document.getElementById('emotionTrendChart');
+    if (!canvas) return;
+    
+    const ctx = canvas.getContext('2d');
+    
+    // 确保画布尺寸正确
+    const container = canvas.parentElement;
+    canvas.width = container.clientWidth || 300;
+    canvas.height = 180;
+    
+    if (trendChart) {
+        trendChart.destroy();
+        trendChart = null;
+    }
+    
+    if (!labels || labels.length === 0) return;
+    
+    trendChart = new Chart(ctx, {
+        type: 'line',
+        data: {
+            labels: labels,
+            datasets: [{
+                data: data,
+                borderColor: '#667eea',
+                backgroundColor: 'rgba(102,126,234,0.1)',
+                borderWidth: 2,
+                pointBackgroundColor: '#667eea',
+                pointBorderColor: 'white',
+                pointRadius: 3,
+                pointHoverRadius: 5,
+                tension: 0.3,
+                fill: true
+            }]
+        },
+        options: {
+            responsive: true,
+            maintainAspectRatio: false,
+            plugins: {
+                legend: { display: false },
+                tooltip: { 
+                    enabled: true,
+                    callbacks: {
+                        label: function(context) {
+                            return `情绪分数: ${context.raw.toFixed(2)}`;
+                        }
+                    }
+                }
+            },
+            scales: {
+                y: {
+                    beginAtZero: true,
+                    max: 1,
+                    grid: { color: 'rgba(0,0,0,0.05)' },
+                    ticks: { stepSize: 0.2 }
+                },
+                x: {
+                    grid: { display: false }
+                }
+            }
+        }
+    });
+}
+
+function drawPieChart(validData) {
+    const canvas = document.getElementById('emotionPieChart');
+    if (!canvas) return;
+    
+    const ctx = canvas.getContext('2d');
+    
+    // 确保画布尺寸正确
+    const container = canvas.parentElement;
+    canvas.width = container.clientWidth || 150;
+    canvas.height = 120;
+    
+    if (pieChart) {
+        pieChart.destroy();
+        pieChart = null;
+    }
+    
+    // 统计情绪类型
+    const emotionCount = {};
+    validData.forEach(d => {
+        const emotion = d.dominant_emotion || 'neutral';
+        emotionCount[emotion] = (emotionCount[emotion] || 0) + 1;
+    });
+    
+    const labels = [];
+    const values = [];
+    const colors = [];
+    
+    const colorMap = {
+        'positive': '#28a745',
+        'neutral': '#ffc107',
+        'negative': '#dc3545',
+        'anxiety': '#fd7e14',
+        'joy': '#20c997',
+        'sadness': '#6f42c1'
+    };
+    
+    const labelMap = {
+        'positive': '积极',
+        'neutral': '中性',
+        'negative': '消极',
+        'anxiety': '焦虑',
+        'joy': '快乐',
+        'sadness': '悲伤'
+    };
+    
+    for (let [emotion, count] of Object.entries(emotionCount)) {
+        labels.push(labelMap[emotion] || emotion);
+        values.push(count);
+        colors.push(colorMap[emotion] || '#6c757d');
+    }
+    
+    if (values.length === 0) {
+        labels.push('无数据');
+        values.push(1);
+        colors.push('#dee2e6');
+    }
+    
+    pieChart = new Chart(ctx, {
+        type: 'doughnut',
+        data: {
+            labels: labels,
+            datasets: [{
+                data: values,
+                backgroundColor: colors,
+                borderWidth: 0
+            }]
+        },
+        options: {
+            responsive: true,
+            maintainAspectRatio: false,
+            plugins: {
+                legend: { 
+                    position: 'bottom', 
+                    labels: { boxWidth: 8, font: { size: 9 } }
+                },
+                tooltip: {
+                    callbacks: {
+                        label: function(context) {
+                            const total = context.dataset.data.reduce((a, b) => a + b, 0);
+                            const percent = ((context.raw / total) * 100).toFixed(1);
+                            return `${context.label}: ${context.raw}天 (${percent}%)`;
+                        }
+                    }
+                }
+            },
+            cutout: '60%'
+        }
+    });
+}
+
+function showRecentRecords(records) {
+    const container = document.getElementById('recentEmotions');
+    if (!container) return;
+    
+    if (!records || records.length === 0) {
+        container.innerHTML = '<div class="text-muted text-center py-2">暂无记录</div>';
+        return;
+    }
+    
+    let html = '';
+    records.forEach(item => {
+        const date = item.date.slice(5);
+        const emotion = item.dominant_emotion || 'neutral';
+        const score = item.score.toFixed(2);
+        
+        let emotionClass = 'emotion-neutral';
+        let emotionText = '中性';
+        
+        if (emotion === 'positive' || emotion === 'joy') {
+            emotionClass = 'emotion-positive';
+            emotionText = emotion === 'joy' ? '快乐' : '积极';
+        } else if (emotion === 'negative' || emotion === 'sadness') {
+            emotionClass = 'emotion-negative';
+            emotionText = emotion === 'sadness' ? '悲伤' : '消极';
+        } else if (emotion === 'anxiety') {
+            emotionClass = 'emotion-anxiety';
+            emotionText = '焦虑';
+        }
+        
+        html += `
+            <div class="mb-1 p-1" style="border-bottom: 1px solid #eee;">
+                <div class="d-flex justify-content-between align-items-center">
+                    <span class="emotion-badge ${emotionClass}" style="font-size: 9px; padding: 2px 6px;">${emotionText}</span>
+                    <small style="font-size: 9px;">${score}</small>
+                </div>
+                <small style="font-size: 9px;">${date}</small>
+            </div>
+        `;
+    });
+    
+    container.innerHTML = html;
+}
+
+// 时间范围切换
+document.querySelectorAll('.time-btn').forEach(btn => {
+    btn.addEventListener('click', function() {
+        document.querySelectorAll('.time-btn').forEach(b => b.classList.remove('active'));
+        this.classList.add('active');
+        loadEmotionData(this.dataset.days);
+    });
+});
+
+// 窗口大小改变时重新绘制
+window.addEventListener('resize', function() {
+    if (trendChart) {
+        trendChart.resize();
+    }
+    if (pieChart) {
+        pieChart.resize();
+    }
+});
+
+// 页面加载完成后加载数据
+document.addEventListener('DOMContentLoaded', function() {
+    loadEmotionData(7);
+});
+</script>
+{% endblock %}

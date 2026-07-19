@@ -1,0 +1,540 @@
+{% extends "base.html" %}
+{% load static %}
+
+{% block title %}平台首页{% endblock %}
+
+{% block content %}
+<div class="container mt-4">
+  <!-- 欢迎横幅 -->
+  <div class="row mb-4">
+    <div class="col-12">
+      <div class="card welcome-card">
+        <div class="card-body text-center py-5">
+          <h1 class="display-4 mb-3">欢迎来到心屿</h1>
+          <p class="lead text-muted">专为高校师生打造的心理活动记录与分析平台</p>
+          {% if not user.is_authenticated %}
+          <div class="mt-4">
+            <a href="{% url 'accounts:register' %}" class="btn btn-primary btn-lg me-2">
+              <i class="fas fa-user-plus me-2"></i>立即注册
+            </a>
+            <a href="{% url 'accounts:login' %}" class="btn btn-outline-primary btn-lg">
+              <i class="fas fa-sign-in-alt me-2"></i>登录
+            </a>
+          </div>
+          {% endif %}
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- 心理健康小贴士 - 放在醒目位置 -->
+  <div class="row mb-5">
+    <div class="col-12">
+      <div class="card tip-card">
+        <div class="card-body">
+          <div class="row align-items-center">
+            <div class="col-md-1 text-center d-none d-md-block">
+              <i class="fas fa-quote-left fa-3x" style="color: #667eea; opacity: 0.3;"></i>
+            </div>
+            <div class="col-md-10">
+              <div class="d-flex align-items-center mb-2">
+                <span class="badge bg-primary me-2">今日贴士</span>
+                <small class="text-muted">每天一条心理健康小知识</small>
+              </div>
+              <p class="lead mb-0 fw-normal" id="dailyTip" style="font-size: 1.3rem;">加载中...</p>
+            </div>
+            <div class="col-md-1 text-center d-none d-md-block">
+              <i class="fas fa-quote-right fa-3x" style="color: #667eea; opacity: 0.3;"></i>
+            </div>
+          </div>
+        </div>
+        <div class="card-footer bg-transparent border-0 text-end pb-3">
+          <button class="btn btn-sm btn-outline-primary" onclick="refreshTip()">
+            <i class="fas fa-sync-alt me-1"></i>换一条
+          </button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- 快速入口卡片 -->
+  <h3 class="section-title mb-4">
+    <i class="fas fa-compass me-2" style="color: #667eea;"></i>快速开始
+  </h3>
+
+  <div class="row mb-5">
+    <div class="col-md-4 mb-3">
+      <div class="card feature-card h-100">
+        <div class="card-body text-center">
+          <div class="feature-icon mb-3">
+            <i class="fas fa-clipboard-list fa-3x"></i>
+          </div>
+          <h5 class="card-title">心理评估</h5>
+          <p class="card-text text-muted">通过专业的心理问卷，了解自己的心理状态</p>
+          <a href="{% url 'assessments:start' %}" class="btn btn-outline-primary">
+            开始评估 <i class="fas fa-arrow-right ms-1"></i>
+          </a>
+        </div>
+      </div>
+    </div>
+    <div class="col-md-4 mb-3">
+      <div class="card feature-card h-100">
+        <div class="card-body text-center">
+          <div class="feature-icon mb-3">
+            <i class="fas fa-users fa-3x"></i>
+          </div>
+          <h5 class="card-title">心理社区</h5>
+          <p class="card-text text-muted">与他人分享经历，获得支持与理解</p>
+          <a href="{% url 'community:community_home' %}" class="btn btn-outline-primary">
+            进入社区 <i class="fas fa-arrow-right ms-1"></i>
+          </a>
+        </div>
+      </div>
+    </div>
+    <div class="col-md-4 mb-3">
+      <div class="card feature-card h-100">
+        <div class="card-body text-center">
+          <div class="feature-icon mb-3">
+            <i class="fas fa-user-friends fa-3x"></i>
+          </div>
+          <h5 class="card-title">支持小组</h5>
+          <p class="card-text text-muted">找到志同道合的伙伴，共同成长</p>
+          <a href="{% url 'community:group_list' %}" class="btn btn-outline-primary">
+            浏览小组 <i class="fas fa-arrow-right ms-1"></i>
+          </a>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- 视频 + 社区帖子轮播 -->
+  <h3 class="section-title mb-4">
+    <i class="fas fa-play-circle me-2" style="color: #667eea;"></i>心理健康科普 & 社区动态
+  </h3>
+
+  <div class="row mb-5">
+    <!-- 左侧：心理健康视频 -->
+    <div class="col-md-6 mb-4">
+      <div class="card video-card h-100">
+        <div class="card-body">
+          <h5 class="card-title mb-3">
+            <i class="fas fa-video me-2" style="color: #667eea;"></i>今日推荐视频
+          </h5>
+          <div class="ratio ratio-16x9 rounded-3 overflow-hidden mb-3">
+            <iframe
+              id="mentalVideo"
+              src=""
+              title="心理健康科普视频"
+              allowfullscreen
+              allow="autoplay; encrypted-media"
+              class="rounded-3">
+            </iframe>
+          </div>
+          <p class="text-muted small mb-0" id="videoTitle"></p>
+        </div>
+      </div>
+    </div>
+
+    <!-- 右侧：社区动态 -->
+    <div class="col-md-6 mb-4">
+      <div class="card post-card h-100">
+        <div class="card-body d-flex flex-column">
+          <h5 class="card-title mb-3">
+            <i class="fas fa-newspaper me-2" style="color: #667eea;"></i>社区最新帖子
+          </h5>
+
+          <!-- 轮播区域 -->
+          <div id="postCarousel" class="carousel slide flex-grow-1" data-bs-ride="carousel">
+            <div class="carousel-inner h-100" id="postCarouselInner">
+              <!-- JS 动态加载 -->
+            </div>
+
+            <button class="carousel-control-prev" type="button"
+                    data-bs-target="#postCarousel" data-bs-slide="prev">
+              <span class="carousel-control-prev-icon" aria-hidden="true"></span>
+              <span class="visually-hidden">上一个</span>
+            </button>
+            <button class="carousel-control-next" type="button"
+                    data-bs-target="#postCarousel" data-bs-slide="next">
+              <span class="carousel-control-next-icon" aria-hidden="true"></span>
+              <span class="visually-hidden">下一个</span>
+            </button>
+          </div>
+
+          <!-- 底部按钮 -->
+          <div class="text-end mt-3">
+            <a href="{% url 'community:forum_list' %}" class="btn btn-sm btn-outline-primary">
+              进入论坛 <i class="fas fa-arrow-right ms-1"></i>
+            </a>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- 最近一周访问统计 -->
+  <h3 class="section-title mb-4">
+    <i class="fas fa-chart-line me-2" style="color: #667eea;"></i>最近一周平台访问统计
+  </h3>
+
+  <div class="row mb-5">
+    <div class="col-md-6 mb-4">
+      <div class="card chart-card">
+        <div class="card-body">
+          <div id="barChart" style="height: 350px;"></div>
+        </div>
+      </div>
+    </div>
+    <div class="col-md-6 mb-4">
+      <div class="card chart-card">
+        <div class="card-body">
+          <div id="lineChart" style="height: 350px;"></div>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- JS & ECharts -->
+<script src="https://cdn.jsdelivr.net/npm/echarts/dist/echarts.min.js"></script>
+
+<script>
+/* ========= 1. 心理健康视频随机 ========= */
+const mentalHealthVideos = [
+  {
+    title: "焦虑、内耗、爱破防，真的是你的锅吗？硬核心理学让你从此掌控自我！",
+    url: "https://player.bilibili.com/player.html?isOutside=true&bvid=BV1YM9gYdECb&p=1"
+  },
+  {
+    title: "对话心理学博士：到底什么是心理健康？",
+    url: "https://player.bilibili.com/player.html?isOutside=true&bvid=BV1dC1WBgEx5&p=1"
+  },
+  {
+    title: "从“一点就炸”到冷静专注，掌控情绪，才能彻底改变你的人生表现。",
+    url: "https://player.bilibili.com/player.html?isOutside=true&bvid=BV1D8EQzbEaz&p=1"
+  },
+  {
+    title: "胡思乱想，精神内耗，越努力却越焦虑？如何科学应对焦虑症？",
+    url: "https://player.bilibili.com/player.html?isOutside=true&bvid=BV1M1ooYZE3E&p=1"
+  }
+];
+
+const selectedVideo = mentalHealthVideos[Math.floor(Math.random() * mentalHealthVideos.length)];
+document.getElementById("mentalVideo").src = selectedVideo.url;
+document.getElementById("videoTitle").innerText = selectedVideo.title;
+
+
+/* ========= 2. 首页论坛帖子轮播 ========= */
+fetch("{% url 'community:latest_forum_posts' %}")
+  .then(res => res.json())
+  .then(data => {
+    const container = document.getElementById('postCarouselInner');
+    container.innerHTML = '';
+
+    if (data.posts.length === 0) {
+      container.innerHTML = `
+        <div class="carousel-item active h-100">
+          <div class="d-flex h-100 align-items-center justify-content-center text-muted">
+            <p>暂无帖子</p>
+          </div>
+        </div>`;
+      return;
+    }
+
+    data.posts.forEach((post, index) => {
+      const item = document.createElement('div');
+      item.className = 'carousel-item h-100' + (index === 0 ? ' active' : '');
+
+      item.innerHTML = `
+        <div class="h-100 d-flex flex-column justify-content-center p-4">
+          <h6 class="mb-2">
+            <a href="/community/forums/post/${post.id}/"
+               class="text-decoration-none text-dark fw-semibold hover-primary">
+              ${post.title}
+            </a>
+          </h6>
+          <p class="text-muted small mb-2">
+            <i class="fas fa-user me-1"></i>${post.author} · 
+            <i class="fas fa-calendar me-1"></i>${post.created_at}
+          </p>
+          <div>
+            <span class="badge" style="background: linear-gradient(135deg, #667eea, #764ba2); color: white;">
+              ${post.category}
+            </span>
+          </div>
+        </div>
+      `;
+      container.appendChild(item);
+    });
+  });
+
+
+/* ========= 3. 最近一周访问统计 ========= */
+fetch("{% url 'site_analytics:weekly_visits' %}")
+  .then(res => res.json())
+  .then(data => {
+    const barChart = echarts.init(document.getElementById('barChart'));
+    const lineChart = echarts.init(document.getElementById('lineChart'));
+
+    const chartOption = {
+      tooltip: { trigger: 'axis' },
+      grid: { top: 40, left: 50, right: 20, bottom: 30 },
+      xAxis: { 
+        type: 'category', 
+        data: data.dates,
+        axisLine: { lineStyle: { color: '#999' } }
+      },
+      yAxis: { 
+        type: 'value',
+        splitLine: { lineStyle: { type: 'dashed', color: '#eee' } }
+      }
+    };
+
+    barChart.setOption({
+      ...chartOption,
+      title: { 
+        text: '一周访问次数', 
+        left: 'center',
+        textStyle: { fontSize: 16, fontWeight: 'normal', color: '#333' }
+      },
+      series: [{ 
+        type: 'bar', 
+        data: data.counts,
+        itemStyle: { 
+          color: 'linear-gradient(135deg, #667eea, #764ba2)',
+          borderRadius: [5,5,0,0]
+        },
+        barWidth: '60%'
+      }]
+    });
+
+    lineChart.setOption({
+      ...chartOption,
+      title: { 
+        text: '一周访问趋势', 
+        left: 'center',
+        textStyle: { fontSize: 16, fontWeight: 'normal', color: '#333' }
+      },
+      series: [{ 
+        type: 'line', 
+        data: data.counts,
+        smooth: true,
+        symbol: 'circle',
+        symbolSize: 8,
+        lineStyle: { width: 3, color: '#667eea' },
+        areaStyle: { color: 'rgba(102,126,234,0.1)' }
+      }]
+    });
+  });
+
+/* ========= 4. 心理健康小贴士 ========= */
+const mentalHealthTips = [
+  "每天花10分钟进行正念冥想，可以有效降低压力水平。",
+  "保持规律的作息对心理健康至关重要，尽量在固定时间睡觉和起床。",
+  "运动时身体会释放内啡肽，这是天然的“快乐激素”。",
+  "与朋友和家人保持联系，社交支持是心理健康的重要保护因素。",
+  "学会说“不”，合理设定边界，不要过度承担他人的情绪负担。",
+  "写感恩日记，每天记录三件值得感谢的小事，能提升幸福感。",
+  "如果感到情绪困扰，寻求专业帮助是勇敢而非软弱的表现。",
+  "减少社交媒体使用时间，多进行线下活动和面对面交流。",
+  "深呼吸练习可以帮助你在焦虑时快速平静下来。",
+  "接纳自己的不完美，没有人是完美的，对自己温柔一点。"
+];
+
+function refreshTip() {
+  const randomIndex = Math.floor(Math.random() * mentalHealthTips.length);
+  document.getElementById('dailyTip').textContent = mentalHealthTips[randomIndex];
+}
+
+// 初始化小贴士
+refreshTip();
+</script>
+
+<style>
+/* 卡片通用样式 */
+.card {
+  border: none;
+  border-radius: 15px;
+  box-shadow: 0 5px 20px rgba(0,0,0,0.08);
+  transition: all 0.3s ease;
+  overflow: hidden;
+}
+
+.card:hover {
+  transform: translateY(-5px);
+  box-shadow: 0 15px 30px rgba(102,126,234,0.15);
+}
+
+/* 欢迎卡片 */
+.welcome-card {
+  background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+  color: white;
+}
+
+.welcome-card .lead {
+  color: rgba(255,255,255,0.9) !important;
+}
+
+/* 小贴士卡片 */
+.tip-card {
+  background: linear-gradient(135deg, #f5f7fa 0%, #e9ecef 100%);
+  border-left: 4px solid #667eea;
+}
+
+.tip-card .lead {
+  color: #495057;
+  line-height: 1.6;
+}
+
+.tip-card .badge {
+  background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+  padding: 5px 12px;
+  border-radius: 20px;
+}
+
+/* 特性卡片 */
+.feature-card {
+  text-align: center;
+  padding: 1rem;
+}
+
+.feature-icon {
+  width: 80px;
+  height: 80px;
+  margin: 0 auto;
+  background: linear-gradient(135deg, #f5f7fa 0%, #e9ecef 100%);
+  border-radius: 50%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  color: #667eea;
+  transition: all 0.3s ease;
+}
+
+.feature-card:hover .feature-icon {
+  background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+  color: white;
+  transform: scale(1.1);
+}
+
+/* 视频卡片 */
+.video-card .ratio {
+  border-radius: 12px !important;
+  overflow: hidden;
+  box-shadow: 0 5px 15px rgba(0,0,0,0.1);
+}
+
+/* 帖子卡片 */
+.post-card {
+  min-height: 350px;
+}
+
+#postCarousel {
+  background-color: #f8f9fa;
+  border-radius: 12px;
+  overflow: hidden;
+}
+
+#postCarousel .carousel-item {
+  transition: transform 0.5s ease;
+}
+
+#postCarousel .carousel-control-prev,
+#postCarousel .carousel-control-next {
+  width: 40px;
+  height: 40px;
+  background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+  border-radius: 50%;
+  top: 50%;
+  transform: translateY(-50%);
+  opacity: 0;
+  transition: opacity 0.3s;
+}
+
+#postCarousel:hover .carousel-control-prev,
+#postCarousel:hover .carousel-control-next {
+  opacity: 0.8;
+}
+
+#postCarousel .carousel-control-prev {
+  left: 10px;
+}
+
+#postCarousel .carousel-control-next {
+  right: 10px;
+}
+
+#postCarousel .carousel-control-prev-icon,
+#postCarousel .carousel-control-next-icon {
+  filter: brightness(0) invert(1);
+  width: 20px;
+  height: 20px;
+}
+
+/* 图表卡片 */
+.chart-card {
+  background: linear-gradient(135deg, #f5f7fa 0%, #e9ecef 100%);
+}
+
+/* 按钮样式 */
+.btn-primary {
+  background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+  border: none;
+  border-radius: 25px;
+  padding: 10px 25px;
+  font-weight: 500;
+  transition: all 0.3s;
+}
+
+.btn-primary:hover {
+  transform: scale(1.05);
+  box-shadow: 0 10px 20px rgba(102,126,234,0.3);
+}
+
+.btn-outline-primary {
+  border: 2px solid #667eea;
+  color: #667eea;
+  border-radius: 25px;
+  padding: 8px 20px;
+  font-weight: 500;
+  transition: all 0.3s;
+}
+
+.btn-outline-primary:hover {
+  background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+  color: white;
+  border-color: transparent;
+  transform: scale(1.05);
+}
+
+/* 章节标题 */
+.section-title {
+  font-weight: 600;
+  color: #333;
+  border-left: 4px solid #667eea;
+  padding-left: 15px;
+  margin-bottom: 20px;
+}
+
+/* 链接悬停效果 */
+.hover-primary:hover {
+  color: #667eea !important;
+}
+
+/* 响应式调整 */
+@media (max-width: 768px) {
+  .welcome-card .display-4 {
+    font-size: 2rem;
+  }
+  
+  #postCarousel .carousel-control-prev,
+  #postCarousel .carousel-control-next {
+    opacity: 0.6;
+  }
+  
+  .tip-card .lead {
+    font-size: 1.1rem !important;
+  }
+}
+</style>
+{% endblock %}

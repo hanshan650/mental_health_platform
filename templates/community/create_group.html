@@ -1,0 +1,154 @@
+<!-- templates/community/create_group.html -->
+{% extends 'base.html' %}
+{% load static %}
+
+{% block content %}
+<div class="container mt-4">
+    <div class="row justify-content-center">
+        <div class="col-md-8">
+            <div class="card">
+                <div class="card-header">
+                    <h4 class="mb-0">
+                        <i class="fas fa-plus-circle me-2"></i>创建新小组
+                    </h4>
+                </div>
+                <div class="card-body">
+                    <form method="post" enctype="multipart/form-data">
+                        {% csrf_token %}
+                        
+                        <!-- 小组名称 -->
+                        <div class="mb-3">
+                            <label class="form-label">小组名称 <span class="text-danger">*</span></label>
+                            <input type="text" name="name" class="form-control" required>
+                            <small class="text-muted">给小组起一个响亮的名字</small>
+                        </div>
+                        
+                        <!-- 小组分类 -->
+                        <div class="mb-3">
+                            <label class="form-label">分类 <span class="text-danger">*</span></label>
+                            <select name="category" class="form-select" required>
+                                <option value="">请选择分类</option>
+                                <option value="考试焦虑">考试焦虑</option>
+                                <option value="抑郁情绪">抑郁情绪</option>
+                                <option value="人际关系">人际关系</option>
+                                <option value="家庭问题">家庭问题</option>
+                                <option value="自我成长">自我成长</option>
+                                <option value="学业压力">学业压力</option>
+                                <option value="就业迷茫">就业迷茫</option>
+                            </select>
+                        </div>
+                        
+                        <!-- 小组描述 -->
+                        <div class="mb-3">
+                            <label class="form-label">小组描述 <span class="text-danger">*</span></label>
+                            <textarea name="description" rows="4" class="form-control" required></textarea>
+                            <small class="text-muted">简单介绍这个小组的目的和适合人群</small>
+                        </div>
+                        
+                        <!-- 标签 -->
+                        <div class="mb-3">
+                            <label class="form-label">标签</label>
+                            <input type="text" name="tags" class="form-control" placeholder="例如: 考研,压力,焦虑">
+                            <small class="text-muted">用逗号分隔多个标签，方便搜索</small>
+                        </div>
+                        
+                        <!-- 可见性和加入方式 -->
+                        <div class="row mb-3">
+                            <div class="col-md-6">
+                                <label class="form-label">可见性</label>
+                                <select name="visibility" class="form-select">
+                                    <option value="public">公开（所有人可见）</option>
+                                    <option value="private">私密（仅成员可见）</option>
+                                    <option value="protected">需审核（申请加入）</option>
+                                </select>
+                            </div>
+                            <div class="col-md-6">
+                                <label class="form-label">最大成员数</label>
+                                <input type="number" name="max_members" class="form-control" value="50" min="10" max="200">
+                            </div>
+                        </div>
+                        
+                        <!-- 是否需要审核 -->
+                        <div class="mb-3">
+                            <div class="form-check">
+                                <input type="checkbox" name="requires_approval" class="form-check-input" id="requiresApproval">
+                                <label class="form-check-label" for="requiresApproval">
+                                    需要管理员审核才能加入
+                                </label>
+                            </div>
+                        </div>
+                        
+                        <!-- 小组头像和封面 -->
+                        <div class="row mb-3">
+                            <div class="col-md-6">
+                                <label class="form-label">小组头像</label>
+                                <input type="file" name="avatar" class="form-control" accept="image/*">
+                                <small class="text-muted">建议正方形图片</small>
+                            </div>
+                            <div class="col-md-6">
+                                <label class="form-label">封面图片</label>
+                                <input type="file" name="cover_image" class="form-control" accept="image/*">
+                                <small class="text-muted">建议尺寸 1200x400</small>
+                            </div>
+                        </div>
+                        
+                        <!-- 提交按钮 -->
+                        <div class="d-flex justify-content-between mt-4">
+                            <a href="{% url 'community:group_list' %}" class="btn btn-outline-secondary">
+                                <i class="fas fa-times me-2"></i>取消
+                            </a>
+                            <button type="submit" class="btn btn-primary">
+                                <i class="fas fa-check me-2"></i>创建小组
+                            </button>
+                        </div>
+                    </form>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<style>
+.card {
+    border: none;
+    border-radius: 15px;
+    box-shadow: 0 5px 20px rgba(0,0,0,0.1);
+}
+.card-header {
+    background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+    color: white;
+    border-radius: 15px 15px 0 0 !important;
+    padding: 15px 20px;
+}
+.form-label {
+    font-weight: 500;
+    color: #495057;
+    margin-bottom: 5px;
+}
+.form-control, .form-select {
+    border: 2px solid #e0e0e0;
+    border-radius: 10px;
+    padding: 10px 15px;
+    transition: all 0.3s;
+}
+.form-control:focus, .form-select:focus {
+    border-color: #667eea;
+    box-shadow: 0 0 0 0.2rem rgba(102,126,234,0.25);
+}
+.btn-primary {
+    background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+    border: none;
+    border-radius: 25px;
+    padding: 10px 30px;
+    font-weight: 600;
+}
+.btn-primary:hover {
+    transform: scale(1.05);
+}
+.btn-outline-secondary {
+    border-radius: 25px;
+    padding: 10px 30px;
+    font-weight: 600;
+}
+</style>
+{% endblock %}

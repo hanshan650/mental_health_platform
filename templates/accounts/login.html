@@ -1,0 +1,282 @@
+{% extends "base.html" %}
+{% load static %}
+
+{% block title %}用户登录{% endblock %}
+
+{% block extra_css %}
+<style>
+.login-container {
+    max-width: 450px;
+    margin: 2rem auto;
+}
+
+.login-card {
+    border: none;
+    border-radius: 20px;
+    box-shadow: 0 5px 20px rgba(0,0,0,0.1);
+    overflow: hidden;
+}
+
+.login-card .card-header {
+    background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+    color: white;
+    border-radius: 20px 20px 0 0;
+    padding: 25px 30px;
+    border: none;
+    text-align: center;
+}
+
+.login-card .card-header h2 {
+    margin: 0;
+    font-size: 2rem;
+    font-weight: 600;
+}
+
+.login-card .card-header i {
+    margin-right: 10px;
+    font-size: 2rem;
+}
+
+.login-card .card-body {
+    padding: 30px;
+    background: white;
+}
+
+.form-group {
+    margin-bottom: 25px;
+}
+
+.form-group label {
+    display: block;
+    margin-bottom: 8px;
+    font-weight: 600;
+    color: #495057;
+    font-size: 0.95rem;
+}
+
+.form-group label i {
+    color: #667eea;
+    margin-right: 8px;
+    width: 20px;
+}
+
+.form-control {
+    border: 2px solid #e0e0e0;
+    border-radius: 12px;
+    padding: 12px 15px;
+    font-size: 1rem;
+    transition: all 0.3s ease;
+    background-color: #f8f9fa;
+    width: 100%;
+}
+
+.form-control:focus {
+    border-color: #667eea;
+    box-shadow: 0 0 0 0.2rem rgba(102, 126, 234, 0.25);
+    background-color: white;
+    outline: none;
+}
+
+.form-control:hover {
+    border-color: #b3b3b3;
+}
+
+/* 错误信息样式 */
+.errorlist {
+    list-style: none;
+    padding: 10px 15px;
+    margin: 10px 0 0;
+    background: #fff3f3;
+    border-left: 4px solid #dc3545;
+    border-radius: 8px;
+    color: #dc3545;
+    font-size: 0.9rem;
+}
+
+.errorlist li {
+    margin: 5px 0;
+}
+
+/* 帮助文字 */
+.helptext {
+    display: block;
+    margin-top: 8px;
+    color: #6c757d;
+    font-size: 0.85rem;
+    background: #f8f9fa;
+    padding: 8px 12px;
+    border-radius: 8px;
+    border-left: 3px solid #667eea;
+}
+
+/* 按钮样式 */
+.form-actions {
+    margin-top: 30px;
+}
+
+.btn-login {
+    background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+    border: none;
+    border-radius: 25px;
+    padding: 12px 30px;
+    font-weight: 600;
+    font-size: 1rem;
+    transition: all 0.3s ease;
+    width: 100%;
+    color: white;
+    cursor: pointer;
+    border: none;
+    display: inline-block;
+    text-align: center;
+}
+
+.btn-login:hover {
+    transform: translateY(-2px);
+    box-shadow: 0 10px 20px rgba(102, 126, 234, 0.3);
+}
+
+/* 忘记密码链接 */
+.forgot-password {
+    text-align: center;
+    margin-top: 20px;
+    padding-top: 20px;
+    border-top: 1px solid #e0e0e0;
+}
+
+.forgot-password a {
+    color: #667eea;
+    text-decoration: none;
+    font-weight: 500;
+    transition: all 0.3s;
+}
+
+.forgot-password a:hover {
+    color: #764ba2;
+    text-decoration: underline;
+}
+
+.forgot-password i {
+    margin-right: 5px;
+}
+
+/* 消息提示 */
+.messages-container {
+    margin-bottom: 20px;
+}
+
+.alert {
+    border-radius: 10px;
+    border: none;
+    padding: 12px 15px;
+    margin-bottom: 10px;
+    font-size: 0.95rem;
+}
+
+.alert-success {
+    background: linear-gradient(135deg, #d4edda, #c3e6cb);
+    color: #155724;
+}
+
+.alert-error {
+    background: linear-gradient(135deg, #f8d7da, #f5c6cb);
+    color: #721c24;
+}
+
+.alert i {
+    margin-right: 8px;
+}
+
+/* 响应式调整 */
+@media (max-width: 768px) {
+    .login-container {
+        margin: 1rem;
+    }
+    
+    .login-card .card-body {
+        padding: 20px;
+    }
+    
+    .login-card .card-header h2 {
+        font-size: 1.8rem;
+    }
+}
+</style>
+{% endblock %}
+
+{% block content %}
+<div class="login-container">
+    <div class="login-card">
+        <div class="card-header">
+            <i class="fas fa-user-circle"></i>
+            <h2>登录</h2>
+        </div>
+        <div class="card-body">
+            <!-- 消息提示 -->
+            {% if messages %}
+            <div class="messages-container">
+                {% for message in messages %}
+                <div class="alert alert-{{ message.tags }} alert-dismissible fade show" role="alert">
+                    <i class="fas fa-{% if message.tags == 'success' %}check-circle{% else %}exclamation-circle{% endif %} me-2"></i>
+                    {{ message }}
+                </div>
+                {% endfor %}
+            </div>
+            {% endif %}
+
+            <form method="post">
+                {% csrf_token %}
+                
+                <!-- 用户名/邮箱/手机号字段 -->
+                <div class="form-group">
+                    <label>
+                        <i class="fas fa-user"></i>用户名 / 邮箱 / 手机号
+                    </label>
+                    <input type="text" name="username" class="form-control" placeholder="请输入用户名、邮箱或手机号" required>
+                    {% if form.username.errors %}
+                    <div class="errorlist">
+                        {% for error in form.username.errors %}
+                            <p>{{ error }}</p>
+                        {% endfor %}
+                    </div>
+                    {% endif %}
+                </div>
+
+                <!-- 密码字段 -->
+                <div class="form-group">
+                    <label>
+                        <i class="fas fa-lock"></i>密码
+                    </label>
+                    <input type="password" name="password" class="form-control" placeholder="请输入密码" required>
+                    {% if form.password.errors %}
+                    <div class="errorlist">
+                        {% for error in form.password.errors %}
+                            <p>{{ error }}</p>
+                        {% endfor %}
+                    </div>
+                    {% endif %}
+                </div>
+
+                <!-- 表单非字段错误 -->
+                {% if form.non_field_errors %}
+                <div class="errorlist">
+                    {% for error in form.non_field_errors %}
+                        <p>{{ error }}</p>
+                    {% endfor %}
+                </div>
+                {% endif %}
+
+                <div class="form-actions">
+                    <button type="submit" class="btn-login">
+                        <i class="fas fa-sign-in-alt me-2"></i>登录
+                    </button>
+                </div>
+            </form>
+
+            <div class="forgot-password">
+                <i class="fas fa-key"></i>
+                <a href="{% url 'password_reset' %}">忘记密码？点击这里找回</a>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}

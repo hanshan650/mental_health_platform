@@ -1,0 +1,129 @@
+<!-- templates/assessments/history.html -->
+{% extends 'base.html' %}
+{% load static %}
+
+{% block content %}
+<div class="container mt-5">
+    <div class="row">
+        <div class="col-12">
+            <div class="card history-card">
+                <div class="card-header">
+                    <h3 class="mb-0">
+                        <i class="fas fa-history me-2"></i>评估历史记录
+                    </h3>
+                </div>
+                <div class="card-body">
+                    {% if sessions %}
+                        <div class="table-responsive">
+                            <table class="table table-hover">
+                                <thead>
+                                    <tr>
+                                        <th>#</th>
+                                        <th>评估时间</th>
+                                        <th>压力分数</th>
+                                        <th>压力等级</th>
+                                        <th>操作</th>
+                                    </tr>
+                                </thead>
+                                <tbody>
+                                    {% for session in sessions %}
+                                        <tr>
+                                            <td>{{ forloop.counter }}</td>
+                                            <td>{{ session.created_at|date:"Y-m-d H:i" }}</td>
+                                            <td>
+                                                {% with evaluation=session.evaluations.first %}
+                                                    {% if evaluation %}
+                                                        <span class="badge 
+                                                            {% if evaluation.stress_level == '低' %}bg-success
+                                                            {% elif evaluation.stress_level == '中' %}bg-warning
+                                                            {% else %}bg-danger{% endif %}">
+                                                            {{ evaluation.stress_score }}分
+                                                        </span>
+                                                    {% else %}
+                                                        <span class="badge bg-secondary">未评估</span>
+                                                    {% endif %}
+                                                {% endwith %}
+                                            </td>
+                                            <td>
+                                                {% with evaluation=session.evaluations.first %}
+                                                    {% if evaluation %}
+                                                        <span class="badge 
+                                                            {% if evaluation.stress_level == '低' %}bg-success
+                                                            {% elif evaluation.stress_level == '中' %}bg-warning
+                                                            {% else %}bg-danger{% endif %}">
+                                                            {{ evaluation.stress_level }}
+                                                        </span>
+                                                    {% else %}
+                                                        <span class="badge bg-secondary">未知</span>
+                                                    {% endif %}
+                                                {% endwith %}
+                                            </td>
+                                            <td>
+                                                <a href="{% url 'assessments:detail' session.id %}" 
+                                                   class="btn btn-sm btn-outline-primary">
+                                                    <i class="fas fa-eye me-1"></i>查看详情
+                                                </a>
+                                            </td>
+                                        </tr>
+                                    {% endfor %}
+                                </tbody>
+                            </table>
+                        </div>
+                    {% else %}
+                        <div class="text-center py-5">
+                            <i class="fas fa-clipboard-list fa-4x text-muted mb-3"></i>
+                            <h5 class="text-muted">暂无评估记录</h5>
+                            <p class="text-muted">开始你的第一次心理评估吧！</p>
+                            <a href="{% url 'assessments:start' %}" class="btn btn-primary mt-3">
+                                <i class="fas fa-play me-2"></i>开始评估
+                            </a>
+                        </div>
+                    {% endif %}
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<style>
+.history-card {
+    border: none;
+    border-radius: 15px;
+    box-shadow: 0 5px 20px rgba(0,0,0,0.1);
+}
+
+.history-card .card-header {
+    background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+    color: white;
+    border-radius: 15px 15px 0 0;
+    padding: 20px;
+    border: none;
+}
+
+.history-card .card-header h3 {
+    margin: 0;
+}
+
+.table th {
+    border-top: none;
+    color: #666;
+    font-weight: 600;
+}
+
+.table td {
+    vertical-align: middle;
+}
+
+.btn-sm {
+    border-radius: 20px;
+    padding: 5px 15px;
+}
+
+.badge {
+    padding: 8px 12px;
+    border-radius: 20px;
+    font-size: 12px;
+    font-weight: 500;
+}
+</style>
+{% endblock %}

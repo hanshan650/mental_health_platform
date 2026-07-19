@@ -1,0 +1,226 @@
+<!-- templates/chatbot/new_chat.html -->
+{% extends 'base.html' %}
+{% load static %}
+
+{% block title %}开始新对话 - 情绪树洞{% endblock %}
+
+{% block extra_css %}
+<style>
+.new-chat-container {
+    max-width: 600px;
+    margin: 2rem auto;
+}
+
+.new-chat-card {
+    border: none;
+    border-radius: 20px;
+    box-shadow: 0 5px 20px rgba(0,0,0,0.1);
+    overflow: hidden;
+}
+
+.new-chat-card .card-header {
+    background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+    color: white;
+    border-radius: 20px 20px 0 0;
+    padding: 20px 25px;
+    border: none;
+}
+
+.new-chat-card .card-header h3 {
+    margin: 0;
+    font-size: 1.8rem;
+    font-weight: 600;
+}
+
+.new-chat-card .card-header i {
+    margin-right: 10px;
+}
+
+.new-chat-card .card-body {
+    padding: 30px;
+    background: white;
+}
+
+.form-group {
+    margin-bottom: 25px;
+}
+
+.form-group label {
+    display: block;
+    margin-bottom: 10px;
+    font-weight: 600;
+    color: #495057;
+    font-size: 1rem;
+}
+
+.form-group label i {
+    color: #667eea;
+    margin-right: 8px;
+}
+
+.form-control {
+    border: 2px solid #e0e0e0;
+    border-radius: 12px;
+    padding: 12px 15px;
+    font-size: 1rem;
+    transition: all 0.3s ease;
+    background-color: #f8f9fa;
+    width: 100%;
+}
+
+.form-control:focus {
+    border-color: #667eea;
+    box-shadow: 0 0 0 0.2rem rgba(102, 126, 234, 0.25);
+    background-color: white;
+    outline: none;
+}
+
+.form-control:hover {
+    border-color: #b3b3b3;
+}
+
+.help-text {
+    color: #999;
+    font-size: 0.85rem;
+    margin-top: 8px;
+}
+
+.tips-section {
+    background: linear-gradient(135deg, #f5f7fa 0%, #e9ecef 100%);
+    border-radius: 15px;
+    padding: 20px;
+    margin-bottom: 25px;
+}
+
+.tips-section h6 {
+    color: #495057;
+    margin-bottom: 12px;
+    font-weight: 600;
+}
+
+.tips-section h6 i {
+    color: #667eea;
+    margin-right: 8px;
+}
+
+.tips-section ul {
+    margin: 0;
+    padding-left: 20px;
+    color: #666;
+}
+
+.tips-section li {
+    margin: 8px 0;
+    font-size: 0.95rem;
+}
+
+.form-actions {
+    display: flex;
+    gap: 15px;
+    margin-top: 30px;
+}
+
+.btn-primary {
+    background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+    border: none;
+    border-radius: 25px;
+    padding: 12px 30px;
+    font-weight: 600;
+    font-size: 1rem;
+    transition: all 0.3s ease;
+    flex: 1;
+    color: white;
+    text-decoration: none;
+    text-align: center;
+    cursor: pointer;
+}
+
+.btn-primary:hover {
+    transform: translateY(-2px);
+    box-shadow: 0 10px 20px rgba(102, 126, 234, 0.3);
+}
+
+.btn-secondary {
+    background: #f8f9fa;
+    border: 1px solid #e0e0e0;
+    border-radius: 25px;
+    padding: 12px 30px;
+    font-weight: 500;
+    font-size: 1rem;
+    transition: all 0.3s ease;
+    flex: 1;
+    color: #667eea;
+    text-decoration: none;
+    text-align: center;
+    display: inline-block;
+}
+
+.btn-secondary:hover {
+    background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+    color: white;
+    border-color: transparent;
+    transform: translateY(-2px);
+}
+
+@media (max-width: 768px) {
+    .new-chat-container {
+        margin: 1rem;
+    }
+    
+    .new-chat-card .card-body {
+        padding: 20px;
+    }
+    
+    .form-actions {
+        flex-direction: column;
+    }
+}
+</style>
+{% endblock %}
+
+{% block content %}
+<div class="new-chat-container">
+    <div class="new-chat-card">
+        <div class="card-header">
+            <h3>
+                <i class="fas fa-comment-dots"></i>开始新对话
+            </h3>
+        </div>
+        <div class="card-body">
+            <!-- 暖心提示 -->
+            <div class="tips-section">
+                <h6>
+                    <i class="fas fa-lightbulb"></i>在这里，你可以：
+                </h6>
+                <ul>
+                    <li>倾诉任何让你感到困扰的事情</li>
+                    <li>分享生活中的快乐和感动</li>
+                    <li>不用担心被评判，树洞会认真倾听</li>
+                    <li>随时可以结束对话，完全由你掌控</li>
+                </ul>
+            </div>
+
+            <form method="post">
+                {% csrf_token %}
+                
+                <div class="form-group">
+                    <label>
+                        <i class="fas fa-pencil-alt"></i>给这次对话起个名字
+                    </label>
+                    <input type="text" name="title" class="form-control" placeholder="例如：今晚的心情、工作上的困扰..." value="{{ form.title.value|default:'' }}">
+                    <div class="help-text">起个名字方便以后回顾，也可以留空使用默认名称</div>
+                </div>
+
+                <div class="form-actions">
+                    <button type="submit" class="btn-primary">
+                        <i class="fas fa-play me-2"></i>开始对话
+                    </button>
+                    <a href="{% url 'chatbot:chat_home' %}" class="btn-secondary">
+                        <i class="fas fa-times me-2"></i>返回
+                    </a>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>
+{% endblock %}

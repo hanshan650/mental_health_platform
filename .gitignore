@@ -1,0 +1,46 @@
+# ===========================
+# Django / Python
+# ===========================
+*.pyc
+*.pyo
+__pycache__/
+*.egg-info/
+.DS_Store
+*.log
+*.tmp
+temp_*
+
+# 虚拟环境
+venv/
+env/
+.venv/
+
+# ===========================
+# 敏感配置（密钥、密码、Token）
+# ===========================
+.env
+**/settings_local.py
+
+# ===========================
+# 数据库 & 媒体文件
+# ===========================
+*.sqlite3
+db.sqlite3
+media/
+diary_photos/
+group_avatars/
+group_covers/
+counseling_screenshots/
+
+# ===========================
+# 静态文件 & 模型权重
+# ===========================
+staticfiles/
+models/deepface/weights/
+
+# ===========================
+# IDE & 编辑器
+# ===========================
+.vscode/
+.idea/
+*.iml

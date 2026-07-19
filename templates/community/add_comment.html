@@ -1,0 +1,25 @@
+{% extends 'community/base_community.html' %}
+
+{% block content %}
+<div class="position-relative">
+  <!-- 遮罩背景 -->
+  <div class="position-fixed top-0 start-0 w-100 h-100 bg-dark bg-opacity-50" style="z-index: 1000;"></div>
+
+  <!-- 悬浮卡片 -->
+  <div class="card shadow position-fixed top-50 start-50 translate-middle" style="z-index: 1050; width: 500px;">
+    <div class="card-header">
+      <h5 class="mb-0">添加评论 - {{ post.title }}</h5>
+    </div>
+    <form method="post">
+      {% csrf_token %}
+      <div class="card-body">
+        {{ form.content }}
+      </div>
+      <div class="card-footer d-flex justify-content-end">
+        <a href="{% url 'community:post_detail' post.id %}" class="btn btn-secondary me-2">取消</a>
+        <button type="submit" class="btn btn-primary">评论</button>
+      </div>
+    </form>
+  </div>
+</div>
+{% endblock %}

@@ -1,0 +1,539 @@
+{% extends 'base.html' %}
+{% load static %}
+
+{% block title %}情绪相机 - 心屿{% endblock %}
+
+{% block extra_css %}
+<style>
+.camera-container {
+    max-width: 600px;
+    margin: 2rem auto;
+}
+
+.camera-card {
+    background: white;
+    border-radius: 20px;
+    box-shadow: 0 5px 20px rgba(0,0,0,0.1);
+    overflow: hidden;
+}
+
+.camera-header {
+    background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+    color: white;
+    padding: 20px;
+    text-align: center;
+}
+
+.camera-header h3 {
+    margin: 0;
+    font-size: 1.5rem;
+}
+
+.camera-header p {
+    margin: 5px 0 0;
+    opacity: 0.9;
+}
+
+.camera-area {
+    padding: 20px;
+    text-align: center;
+    background: #1a1a2e;
+    min-height: 350px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+}
+
+#video {
+    width: 100%;
+    max-width: 400px;
+    border-radius: 20px;
+    background: #000;
+    transform: scaleX(-1);
+}
+
+#canvas {
+    display: none;
+}
+
+.controls {
+    padding: 20px;
+    text-align: center;
+    display: flex;
+    justify-content: center;
+    gap: 15px;
+    flex-wrap: wrap;
+}
+
+.btn-capture, .btn-upload {
+    background: linear-gradient(135deg, #667eea, #764ba2);
+    color: white;
+    border: none;
+    border-radius: 50px;
+    padding: 12px 30px;
+    font-size: 1rem;
+    cursor: pointer;
+    transition: all 0.3s;
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+}
+
+.btn-capture:hover, .btn-upload:hover {
+    transform: scale(1.05);
+    box-shadow: 0 10px 20px rgba(102,126,234,0.3);
+}
+
+.btn-retake {
+    background: #6c757d;
+}
+
+.upload-area {
+    padding: 20px;
+    text-align: center;
+    display: none;
+}
+
+.upload-label {
+    display: inline-block;
+    background: linear-gradient(135deg, #667eea, #764ba2);
+    color: white;
+    padding: 12px 30px;
+    border-radius: 50px;
+    cursor: pointer;
+    transition: all 0.3s;
+}
+
+.upload-label:hover {
+    transform: scale(1.05);
+}
+
+#uploadInput {
+    display: none;
+}
+
+.result-area {
+    padding: 20px;
+    background: #f8f9fa;
+    border-top: 1px solid #eee;
+    text-align: center;
+    display: none;
+}
+
+.emotion-badge {
+    display: inline-block;
+    padding: 8px 25px;
+    border-radius: 50px;
+    font-size: 1.2rem;
+    font-weight: 500;
+    margin-bottom: 10px;
+}
+
+.emotion-score {
+    font-size: 1.2rem;
+    color: #666;
+    margin-bottom: 15px;
+}
+
+.emotion-score strong {
+    color: #667eea;
+    font-size: 1.8rem;
+}
+
+.share-card {
+    margin-top: 15px;
+    cursor: pointer;
+    transition: transform 0.3s;
+}
+
+.share-card:hover {
+    transform: scale(1.02);
+}
+
+.loading {
+    display: none;
+    position: fixed;
+    top: 50%;
+    left: 50%;
+    transform: translate(-50%, -50%);
+    background: rgba(0,0,0,0.8);
+    color: white;
+    padding: 20px 30px;
+    border-radius: 50px;
+    z-index: 1000;
+}
+
+.action-buttons {
+    margin-top: 15px;
+    display: flex;
+    justify-content: center;
+    gap: 10px;
+    flex-wrap: wrap;
+}
+
+.btn-save-diary {
+    background: #28a745;
+    color: white;
+    border: none;
+    border-radius: 50px;
+    padding: 8px 20px;
+    cursor: pointer;
+}
+
+.btn-share {
+    background: #1da1f2;
+    color: white;
+    border: none;
+    border-radius: 50px;
+    padding: 8px 20px;
+    cursor: pointer;
+}
+
+.mode-tip {
+    background: #e3f2fd;
+    padding: 10px 15px;
+    margin: 0 20px 10px;
+    border-radius: 10px;
+    font-size: 0.85rem;
+    color: #1976d2;
+    text-align: center;
+}
+
+.mode-tip i {
+    margin-right: 5px;
+}
+
+@media (max-width: 768px) {
+    .camera-container {
+        margin: 1rem;
+    }
+}
+</style>
+{% endblock %}
+
+{% block content %}
+<div class="camera-container">
+    <div class="camera-card">
+        <div class="camera-header">
+            <h3><i class="fas fa-camera"></i> 情绪相机</h3>
+            <p>拍下此刻的表情，AI识别你的心情</p>
+        </div>
+
+        <!-- 模式提示 -->
+        <div class="mode-tip" id="modeTip"></div>
+
+        <!-- 摄像头区域 -->
+        <div class="camera-area" id="cameraArea">
+            <video id="video" autoplay playsinline></video>
+            <canvas id="canvas"></canvas>
+        </div>
+
+        <!-- 上传区域（电脑端显示） -->
+        <div class="upload-area" id="uploadArea">
+            <label class="upload-label" for="uploadInput">
+                <i class="fas fa-images"></i> 从相册选择照片
+            </label>
+            <input type="file" id="uploadInput" accept="image/*">
+            <p class="text-muted mt-2 small">支持 JPG、PNG 格式，最大10MB</p>
+        </div>
+
+        <!-- 控制按钮 -->
+        <div class="controls" id="controls">
+            <button class="btn-capture" id="captureBtn" onclick="capture()" style="display: none;">
+                <i class="fas fa-camera"></i> 拍照识别
+            </button>
+            <button class="btn-upload" id="showUploadBtn" onclick="showUpload()" style="display: none;">
+                <i class="fas fa-upload"></i> 上传照片
+            </button>
+        </div>
+
+        <!-- 结果区域 -->
+        <div class="result-area" id="resultArea">
+            <div class="emotion-badge" id="emotionBadge"></div>
+            <div class="emotion-score" id="emotionScore"></div>
+            <div id="shareCard" class="share-card"></div>
+            <div class="action-buttons">
+                <button class="btn-capture btn-retake" onclick="retake()">
+                    <i class="fas fa-redo"></i> 重新
+                </button>
+                <button class="btn-save-diary" onclick="openDiaryModal()">
+                    <i class="fas fa-book-open"></i> 保存到日记
+                </button>
+                <button class="btn-share" onclick="shareMoment()">
+                    <i class="fas fa-share-alt"></i> 分享
+                </button>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- 日记模态框 -->
+<div class="modal fade" id="diaryModal" tabindex="-1">
+    <div class="modal-dialog">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h5 class="modal-title"><i class="fas fa-book-open"></i> 保存到心情日记</h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+            </div>
+            <div class="modal-body">
+                <div class="mb-3">
+                    <label class="form-label">今天的心情</label>
+                    <select id="diaryMood" class="form-select">
+                        <option value="happy">😊 开心</option>
+                        <option value="calm">😌 平静</option>
+                        <option value="anxious">😰 焦虑</option>
+                        <option value="sad">😢 悲伤</option>
+                        <option value="angry">😠 愤怒</option>
+                        <option value="tired">😴 疲惫</option>
+                    </select>
+                </div>
+                <div class="mb-3">
+                    <label class="form-label">日记内容</label>
+                    <textarea id="diaryContent" class="form-control" rows="4" placeholder="写下此刻的心情..."></textarea>
+                </div>
+            </div>
+            <div class="modal-footer">
+                <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">取消</button>
+                <button type="button" class="btn btn-primary" onclick="saveToDiary()">保存</button>
+            </div>
+        </div>
+    </div>
+</div>
+
+<div class="loading" id="loading">
+    <i class="fas fa-spinner fa-spin"></i> AI识别中...
+</div>
+
+<script>
+// 检测移动设备
+function isMobile() {
+    return /Android|webOS|iPhone|iPad|iPod|BlackBerry|IEMobile|Opera Mini/i.test(navigator.userAgent);
+}
+
+// DOM 元素
+const video = document.getElementById('video');
+const canvas = document.getElementById('canvas');
+const cameraArea = document.getElementById('cameraArea');
+const uploadArea = document.getElementById('uploadArea');
+const controls = document.getElementById('controls');
+const captureBtn = document.getElementById('captureBtn');
+const showUploadBtn = document.getElementById('showUploadBtn');
+const resultArea = document.getElementById('resultArea');
+const loading = document.getElementById('loading');
+const modeTip = document.getElementById('modeTip');
+
+let currentAnalysis = null;
+let currentShareCard = null;
+let currentImageFile = null;
+let stream = null;
+
+// 初始化
+function init() {
+    if (isMobile()) {
+        // 手机端：使用摄像头
+        modeTip.innerHTML = '<i class="fas fa-mobile-alt"></i> 手机模式：将自动使用摄像头拍照';
+        startCamera();
+        captureBtn.style.display = 'inline-flex';
+        showUploadBtn.style.display = 'none';
+        cameraArea.style.display = 'flex';
+        uploadArea.style.display = 'none';
+    } else {
+        // 电脑端：显示上传按钮
+        modeTip.innerHTML = '<i class="fas fa-desktop"></i> 电脑模式：请从相册选择照片上传';
+        captureBtn.style.display = 'none';
+        showUploadBtn.style.display = 'inline-flex';
+        cameraArea.style.display = 'none';
+        uploadArea.style.display = 'block';
+
+        // 关闭摄像头
+        if (stream) {
+            stream.getTracks().forEach(track => track.stop());
+        }
+    }
+}
+
+// 启动摄像头
+async function startCamera() {
+    try {
+        stream = await navigator.mediaDevices.getUserMedia({ video: true });
+        video.srcObject = stream;
+    } catch (err) {
+        console.error('摄像头启动失败:', err);
+        modeTip.innerHTML = '<i class="fas fa-exclamation-triangle"></i> 无法启动摄像头，请检查权限';
+        showUpload();
+    }
+}
+
+// 显示上传界面
+function showUpload() {
+    cameraArea.style.display = 'none';
+    uploadArea.style.display = 'block';
+    captureBtn.style.display = 'none';
+    showUploadBtn.style.display = 'none';
+}
+
+// 拍照
+async function capture() {
+    if (!video.videoWidth || !video.videoHeight) {
+        alert('摄像头未就绪，请稍后再试');
+        return;
+    }
+
+    canvas.width = video.videoWidth;
+    canvas.height = video.videoHeight;
+    const ctx = canvas.getContext('2d');
+    ctx.save();
+    ctx.scale(-1, 1);
+    ctx.drawImage(video, -canvas.width, 0, canvas.width, canvas.height);
+    ctx.restore();
+
+    loading.style.display = 'block';
+    captureBtn.disabled = true;
+
+    canvas.toBlob(async (blob) => {
+        await analyzeImage(blob);
+        loading.style.display = 'none';
+        captureBtn.disabled = false;
+    }, 'image/jpeg');
+}
+
+// 上传照片
+document.getElementById('uploadInput').addEventListener('change', function(e) {
+    const file = e.target.files[0];
+    if (file) {
+        loading.style.display = 'block';
+        analyzeImage(file);
+    }
+});
+
+// 分析图片
+async function analyzeImage(file) {
+    const formData = new FormData();
+    formData.append('image', file);
+
+    try {
+        const response = await fetch("{% url 'emotion:upload_analyze' %}", {
+            method: 'POST',
+            body: formData,
+            headers: { 'X-CSRFToken': '{{ csrf_token }}' }
+        });
+
+        const data = await response.json();
+        loading.style.display = 'none';
+
+        if (data.success) {
+            currentAnalysis = data.analysis;
+            currentShareCard = data.share_card;
+            displayResult(data);
+        } else {
+            alert('识别失败：' + data.error);
+        }
+    } catch (error) {
+        loading.style.display = 'none';
+        alert('请求失败：' + error.message);
+    }
+}
+
+// 显示结果
+function displayResult(data) {
+    const analysis = data.analysis;
+    const shareCard = data.share_card;
+
+    resultArea.style.display = 'block';
+
+    let emotionColor = '';
+    if (analysis.emotion_score >= 0.7) {
+        emotionColor = 'background: linear-gradient(135deg, #FFD700, #FFA500); color: #333;';
+    } else if (analysis.emotion_score >= 0.4) {
+        emotionColor = 'background: linear-gradient(135deg, #BDBDBD, #9E9E9E); color: white;';
+    } else {
+        emotionColor = 'background: linear-gradient(135deg, #5C6BC0, #3949AB); color: white;';
+    }
+
+    document.getElementById('emotionBadge').innerHTML = `${shareCard.emoji} ${shareCard.emotion_label}`;
+    document.getElementById('emotionBadge').style.cssText = emotionColor;
+    document.getElementById('emotionScore').innerHTML = `情绪分数: <strong>${analysis.emotion_score}</strong>`;
+
+    const cardHtml = `
+        <div style="background: ${shareCard.gradient}; padding: 30px; border-radius: 20px; color: white; text-align: center;">
+            <div style="font-size: 4rem;">${shareCard.emoji}</div>
+            <div style="font-size: 1.2rem; margin: 10px 0;">${shareCard.quote}</div>
+            <div style="font-size: 0.8rem; opacity: 0.8;">${shareCard.timestamp}</div>
+            <div style="margin-top: 15px;">—— 心屿 · 情绪日记 ——</div>
+        </div>
+    `;
+    document.getElementById('shareCard').innerHTML = cardHtml;
+}
+
+function retake() {
+    resultArea.style.display = 'none';
+    currentAnalysis = null;
+    currentShareCard = null;
+
+    if (isMobile()) {
+        cameraArea.style.display = 'flex';
+        uploadArea.style.display = 'none';
+    } else {
+        cameraArea.style.display = 'none';
+        uploadArea.style.display = 'block';
+    }
+}
+
+function openDiaryModal() {
+    if (!currentAnalysis) return;
+    const modal = new bootstrap.Modal(document.getElementById('diaryModal'));
+    modal.show();
+}
+
+async function saveToDiary() {
+    const mood = document.getElementById('diaryMood').value;
+    const content = document.getElementById('diaryContent').value;
+
+    if (!content.trim()) {
+        alert('请填写日记内容');
+        return;
+    }
+
+    try {
+        const response = await fetch("{% url 'emotion:save_to_diary' %}", {
+            method: 'POST',
+            body: JSON.stringify({
+                mood: mood,
+                content: content,
+                emotion_type: currentAnalysis.emotion_type,
+                emotion_score: currentAnalysis.emotion_score
+            }),
+            headers: {
+                'Content-Type': 'application/json',
+                'X-CSRFToken': '{{ csrf_token }}'
+            }
+        });
+
+        const data = await response.json();
+        if (data.success) {
+            alert('已保存到心情日记！');
+            bootstrap.Modal.getInstance(document.getElementById('diaryModal')).hide();
+            document.getElementById('diaryContent').value = '';
+        } else {
+            alert('保存失败：' + data.error);
+        }
+    } catch (error) {
+        alert('保存失败：' + error.message);
+    }
+}
+
+function shareMoment() {
+    if (currentShareCard) {
+        const text = `我今天的心情是 ${currentShareCard.emotion_label} ${currentShareCard.emoji}，${currentShareCard.quote}`;
+        navigator.clipboard.writeText(text).then(() => {
+            alert('已复制到剪贴板，可以分享到朋友圈了！');
+        });
+    }
+}
+
+// 初始化
+init();
+</script>
+
+<script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>
+{% endblock %}

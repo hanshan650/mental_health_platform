@@ -1,0 +1,278 @@
+{% extends 'base.html' %}
+{% load static %}
+
+{% block title %}咨询师管理 - 心屿{% endblock %}
+
+{% block extra_css %}
+<style>
+.management-container {
+    max-width: 1200px;
+    margin: 0 auto;
+}
+
+.page-header {
+    background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+    color: white;
+    border-radius: 20px;
+    padding: 30px;
+    margin-bottom: 30px;
+}
+
+.page-header h2 {
+    margin: 0 0 10px;
+    font-size: 1.8rem;
+}
+
+.page-header p {
+    margin: 0;
+    opacity: 0.9;
+}
+
+.section-card {
+    background: white;
+    border-radius: 20px;
+    box-shadow: 0 5px 15px rgba(0,0,0,0.08);
+    overflow: hidden;
+    margin-bottom: 30px;
+}
+
+.section-header {
+    padding: 20px 25px;
+    border-bottom: 1px solid #eee;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+}
+
+.section-header h3 {
+    margin: 0;
+    font-size: 1.3rem;
+}
+
+.section-header h3 i {
+    margin-right: 10px;
+    color: #667eea;
+}
+
+.user-table {
+    width: 100%;
+    border-collapse: collapse;
+}
+
+.user-table th,
+.user-table td {
+    padding: 15px 20px;
+    text-align: left;
+    border-bottom: 1px solid #eee;
+}
+
+.user-table th {
+    background: #f8f9fa;
+    font-weight: 600;
+    color: #495057;
+}
+
+.user-table tr:hover {
+    background: #f8f9fa;
+}
+
+.user-avatar {
+    width: 40px;
+    height: 40px;
+    border-radius: 50%;
+    background: linear-gradient(135deg, #667eea, #764ba2);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    color: white;
+    font-size: 1.1rem;
+}
+
+.badge-counselor {
+    background: linear-gradient(135deg, #667eea, #764ba2);
+    color: white;
+    padding: 4px 12px;
+    border-radius: 20px;
+    font-size: 0.8rem;
+}
+
+.badge-user {
+    background: #e9ecef;
+    color: #6c757d;
+    padding: 4px 12px;
+    border-radius: 20px;
+    font-size: 0.8rem;
+}
+
+.btn-add {
+    background: #28a745;
+    color: white;
+    border: none;
+    border-radius: 20px;
+    padding: 5px 15px;
+    font-size: 0.8rem;
+    cursor: pointer;
+    transition: all 0.3s;
+}
+
+.btn-add:hover {
+    background: #218838;
+    transform: scale(1.05);
+}
+
+.btn-remove {
+    background: #dc3545;
+    color: white;
+    border: none;
+    border-radius: 20px;
+    padding: 5px 15px;
+    font-size: 0.8rem;
+    cursor: pointer;
+    transition: all 0.3s;
+}
+
+.btn-remove:hover {
+    background: #c82333;
+    transform: scale(1.05);
+}
+
+.empty-state {
+    text-align: center;
+    padding: 50px;
+    color: #999;
+}
+
+.empty-state i {
+    font-size: 3rem;
+    margin-bottom: 15px;
+    color: #dee2e6;
+}
+
+@media (max-width: 768px) {
+    .user-table th,
+    .user-table td {
+        padding: 10px 12px;
+        font-size: 0.85rem;
+    }
+}
+</style>
+{% endblock %}
+
+{% block content %}
+<div class="management-container">
+    <div class="page-header">
+        <h2><i class="fas fa-user-md me-2"></i>咨询师管理</h2>
+        <p>添加或移除咨询师，咨询师可以进行在线咨询</p>
+    </div>
+    
+    <!-- 当前咨询师列表 -->
+    <div class="section-card">
+        <div class="section-header">
+            <h3><i class="fas fa-users"></i>当前咨询师</h3>
+            <span class="badge bg-primary">{{ counselors|length }} 人</span>
+        </div>
+        <div class="table-responsive">
+            <table class="user-table">
+                <thead>
+                    <tr>
+                        <th>头像</th>
+                        <th>用户名</th>
+                        <th>邮箱</th>
+                        <th>注册时间</th>
+                        <th>操作</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for counselor in counselors %}
+                    <tr>
+                        <td>
+                            <div class="user-avatar">
+                                {{ counselor.username|first|upper }}
+                            </div>
+                        </td>
+                        <td>
+                            {{ counselor.username }}
+                            {% if counselor.is_superuser %}
+                            <span class="badge bg-warning ms-2">超级管理员</span>
+                            {% endif %}
+                        </td>
+                        <td>{{ counselor.email|default:"未设置" }}</td>
+                        <td>{{ counselor.date_joined|date:"Y-m-d" }}</td>
+                        <td>
+                            {% if not counselor.is_superuser %}
+                            <a href="{% url 'counseling:remove_counselor' counselor.id %}" 
+                               class="btn-remove"
+                               onclick="return confirm('确定要移除 {{ counselor.username }} 的咨询师资格吗？')">
+                                <i class="fas fa-trash me-1"></i>移除
+                            </a>
+                            {% else %}
+                            <span class="text-muted">不可移除</span>
+                            {% endif %}
+                        </td>
+                    </tr>
+                    {% empty %}
+                    <tr>
+                        <td colspan="5">
+                            <div class="empty-state">
+                                <i class="fas fa-user-slash"></i>
+                                <p>暂无咨询师，请添加</p>
+                            </div>
+                        </td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+    </div>
+    
+    <!-- 可添加为用户 -->
+    <div class="section-card">
+        <div class="section-header">
+            <h3><i class="fas fa-user-plus"></i>可添加为咨询师的用户</h3>
+            <span class="badge bg-secondary">{{ normal_users|length }} 人</span>
+        </div>
+        <div class="table-responsive">
+            <table class="user-table">
+                <thead>
+                    <tr>
+                        <th>头像</th>
+                        <th>用户名</th>
+                        <th>邮箱</th>
+                        <th>注册时间</th>
+                        <th>操作</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for user in normal_users %}
+                    <tr>
+                        <td>
+                            <div class="user-avatar">
+                                {{ user.username|first|upper }}
+                            </div>
+                        </td>
+                        <td>{{ user.username }}</td>
+                        <td>{{ user.email|default:"未设置" }}</td>
+                        <td>{{ user.date_joined|date:"Y-m-d" }}</td>
+                        <td>
+                            <a href="{% url 'counseling:add_counselor' user.id %}" class="btn-add"
+                               onclick="return confirm('确定要将 {{ user.username }} 设为咨询师吗？')">
+                                <i class="fas fa-plus me-1"></i>设为咨询师
+                            </a>
+                        </td>
+                    </tr>
+                    {% empty %}
+                    <tr>
+                        <td colspan="5">
+                            <div class="empty-state">
+                                <i class="fas fa-check-circle"></i>
+                                <p>没有可添加的用户</p>
+                            </div>
+                        </td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+    </div>
+</div>
+{% endblock %}

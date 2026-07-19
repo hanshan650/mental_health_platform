@@ -1,0 +1,260 @@
+<!-- templates/community/group_list.html -->
+{% extends 'base.html' %}
+{% load static %}
+
+{% block content %}
+<div class="container mt-4">
+    <!-- 头部欢迎语 -->
+    <div class="row mb-4">
+        <div class="col-12">
+            <div class="card">
+                <div class="card-body">
+                    <h4 class="mb-3">👥 心理支持小组</h4>
+                    <p class="text-muted">找到和你经历相似的人，一起成长，互相支持。你可以浏览并加入感兴趣的小组。</p>
+                    
+
+                <!-- 搜索框和创建按钮并排 - 响应式 -->
+                <div class="d-flex flex-column flex-md-row gap-2">
+                    <form class="flex-grow-1" method="get">
+                        <div class="input-group">
+                            <input type="text" name="q" class="form-control" placeholder="搜索小组名称或描述..." value="{{ search_query }}">
+                            <button class="btn btn-primary" type="submit">
+                                <i class="fas fa-search me-2"></i>搜索
+                            </button>
+                        </div>
+                    </form>
+                    
+                    <!-- 创建小组按钮 -->
+                    <a href="{% url 'community:create_group' %}" class="btn btn-success w-80 w-md-auto">
+                        <i class="fas fa-plus-circle me-2"></i>创建小组
+                    </a>
+                </div>
+            </div>
+        </div>
+    </div>
+    
+    <!-- 分类筛选标签 -->
+    <div class="row mb-4">
+        <div class="col-12">
+            <div class="d-flex flex-wrap gap-2">
+                <a href="{% url 'community:group_list' %}" class="btn btn-outline-primary btn-sm {% if not current_category %}active{% endif %}">
+                    全部
+                </a>
+                {% for cat in categories %}
+                <a href="?category={{ cat.0 }}" class="btn btn-outline-primary btn-sm {% if current_category == cat.0 %}active{% endif %}">
+                    {{ cat.1 }}
+                </a>
+                {% endfor %}
+            </div>
+        </div>
+    </div>
+    
+    <!-- 小组列表 -->
+    <div class="row">
+        {% for group in groups %}
+        <div class="col-md-6 col-lg-4 mb-4">
+            <div class="card group-card h-100">
+                <div class="card-body">
+                    <div class="d-flex align-items-center mb-3">
+                        <!-- 小组头像 -->
+                        <div class="group-avatar me-3">
+                            {% if group.avatar %}
+                            <img src="{{ group.avatar.url }}" width="60" height="60" class="rounded-circle">
+                            {% else %}
+                            <div class="default-avatar rounded-circle bg-primary text-white d-flex align-items-center justify-content-center"
+                                 style="width:60px; height:60px; font-size:24px;">
+                                {{ group.name|first|upper }}
+                            </div>
+                            {% endif %}
+                        </div>
+                        
+                        <!-- 小组基本信息 -->
+                        <div>
+                            <h5 class="mb-1">{{ group.name }}</h5>
+                            <div>
+                                <span class="badge bg-primary me-1">{{ group.get_category_display }}</span>
+                                {% if group.visibility == 'private' %}
+                                <span class="badge bg-secondary">私密</span>
+                                {% endif %}
+                            </div>
+                        </div>
+                    </div>
+                    
+                    <!-- 小组描述 -->
+                    <p class="text-muted small mb-3">{{ group.description|truncatechars:80 }}</p>
+                    
+                    <!-- 小组统计数据 -->
+                    <div class="d-flex justify-content-between mb-3 small">
+                        <span><i class="fas fa-users me-1 text-primary"></i>{{ group.member_count }} 人</span>
+                        <span><i class="fas fa-file-alt me-1 text-primary"></i>{{ group.post_count }} 帖</span>
+                        <span><i class="fas fa-clock me-1 text-primary"></i>{{ group.created_at|timesince }}前</span>
+                    </div>
+                    
+                    <!-- 操作按钮 -->
+                    <div class="d-flex gap-2">
+                        <a href="{% url 'community:group_detail' group.id %}" class="btn btn-outline-primary flex-grow-1">
+                            <i class="fas fa-eye me-1"></i>浏览小组
+                        </a>
+                        
+                        {% if user.is_authenticated %}
+                            {% if group.id in user_joined_group_ids %}
+                                <button class="btn btn-success" disabled>
+                                    <i class="fas fa-check"></i>
+                                </button>
+                            {% else %}
+                                <form action="{% url 'community:join_group' group.id %}" method="post" class="d-inline">
+                                    {% csrf_token %}
+                                    <button type="submit" class="btn btn-primary">
+                                        <i class="fas fa-plus-circle"></i>
+                                    </button>
+                                </form>
+                            {% endif %}
+                        {% endif %}
+                    </div>
+                </div>
+            </div>
+        </div>
+        {% empty %}
+        <div class="col-12">
+            <div class="empty-state text-center py-5">
+                <i class="fas fa-users fa-4x text-muted mb-3"></i>
+                <h5 class="text-muted">暂无小组</h5>
+                <p class="text-muted">还没有人创建小组，快来创建第一个吧！</p>
+                <a href="{% url 'community:create_group' %}" class="btn btn-primary">
+                    <i class="fas fa-plus-circle me-2"></i>创建小组
+                </a>
+            </div>
+        </div>
+        {% endfor %}
+    </div>
+    
+    <!-- 分页 -->
+    {% if groups.has_other_pages %}
+    <nav class="mt-4">
+        <ul class="pagination justify-content-center">
+            {% if groups.has_previous %}
+            <li class="page-item">
+                <a class="page-link" href="?page={{ groups.previous_page_number }}{% if search_query %}&q={{ search_query }}{% endif %}{% if current_category %}&category={{ current_category }}{% endif %}">
+                    上一页
+                </a>
+            </li>
+            {% endif %}
+            
+            {% for i in groups.paginator.page_range %}
+                {% if groups.number == i %}
+                <li class="page-item active"><span class="page-link">{{ i }}</span></li>
+                {% else %}
+                <li class="page-item">
+                    <a class="page-link" href="?page={{ i }}{% if search_query %}&q={{ search_query }}{% endif %}{% if current_category %}&category={{ current_category }}{% endif %}">{{ i }}</a>
+                </li>
+                {% endif %}
+            {% endfor %}
+            
+            {% if groups.has_next %}
+            <li class="page-item">
+                <a class="page-link" href="?page={{ groups.next_page_number }}{% if search_query %}&q={{ search_query }}{% endif %}{% if current_category %}&category={{ current_category }}{% endif %}">
+                    下一页
+                </a>
+            </li>
+            {% endif %}
+        </ul>
+    </nav>
+    {% endif %}
+    
+    <!-- 底部创建小组按钮（移动端友好） -->
+    <div class="text-center mt-4 d-md-none">
+        <a href="{% url 'community:create_group' %}" class="btn btn-primary btn-lg w-100">
+            <i class="fas fa-plus-circle me-2"></i>创建新小组
+        </a>
+    </div>
+</div>
+
+<style>
+.group-card {
+    border: none;
+    border-radius: 15px;
+    box-shadow: 0 5px 15px rgba(0,0,0,0.08);
+    transition: all 0.3s ease;
+}
+
+.group-card:hover {
+    transform: translateY(-5px);
+    box-shadow: 0 10px 25px rgba(102,126,234,0.2);
+}
+
+.default-avatar {
+    background: linear-gradient(135deg, #667eea, #764ba2);
+    color: white;
+    font-weight: bold;
+}
+
+.btn-outline-primary.active {
+    background: linear-gradient(135deg, #667eea, #764ba2);
+    color: white;
+    border-color: transparent;
+}
+
+.btn-primary {
+    background: linear-gradient(135deg, #667eea, #764ba2);
+    border: none;
+}
+
+.btn-primary:hover {
+    transform: scale(1.05);
+}
+
+.pagination .page-link {
+    border: none;
+    color: #667eea;
+    border-radius: 10px;
+    margin: 0 3px;
+}
+
+.pagination .active .page-link {
+    background: linear-gradient(135deg, #667eea, #764ba2);
+    color: white;
+}
+
+/* 输入组样式优化 */
+.input-group .form-control {
+    border: 2px solid #e0e0e0;
+    border-right: none;
+    border-radius: 10px 0 0 10px;
+    padding: 10px 15px;
+}
+
+.input-group .form-control:focus {
+    border-color: #667eea;
+    box-shadow: none;
+}
+
+.input-group .btn-primary {
+    border-radius: 0 10px 10px 0;
+    border: 2px solid #667eea;
+    padding: 10px 20px;
+}
+
+/* 创建小组按钮样式 */
+.btn-success {
+    background: linear-gradient(135deg, #28a745, #20c997);
+    border: none;
+    border-radius: 10px;
+    padding: 10px 20px;
+    font-weight: 500;
+    white-space: nowrap;
+    box-shadow: 0 4px 10px rgba(40, 167, 69, 0.3);
+}
+
+.btn-success:hover {
+    transform: translateY(-2px);
+    box-shadow: 0 6px 15px rgba(40, 167, 69, 0.4);
+}
+
+/* 移动端适配 */
+@media (max-width: 768px) {
+    .btn-success {
+        width: 100%;
+    }
+}
+</style>
+{% endblock %}

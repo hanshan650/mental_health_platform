@@ -1,0 +1,318 @@
+{% extends 'base.html' %}
+{% load static %}
+
+{% block title %}发布新帖{% endblock %}
+
+{% block extra_css %}
+<style>
+.post-container {
+    max-width: 800px;
+    margin: 2rem auto;
+}
+
+.post-card {
+    border: none;
+    border-radius: 20px;
+    box-shadow: 0 5px 20px rgba(0,0,0,0.1);
+    overflow: hidden;
+}
+
+.post-card .card-header {
+    background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+    color: white;
+    border-radius: 20px 20px 0 0;
+    padding: 25px 30px;
+    border: none;
+}
+
+.post-card .card-header h3 {
+    margin: 0;
+    font-size: 1.8rem;
+    font-weight: 600;
+}
+
+.post-card .card-header h3 i {
+    margin-right: 12px;
+}
+
+.post-card .card-body {
+    padding: 30px;
+    background: white;
+}
+
+/* 表单样式 */
+.form-group {
+    margin-bottom: 25px;
+}
+
+.form-label {
+    display: block;
+    margin-bottom: 8px;
+    font-weight: 600;
+    color: #495057;
+    font-size: 0.95rem;
+}
+
+.form-label i {
+    color: #667eea;
+    margin-right: 8px;
+    width: 20px;
+}
+
+.form-control, .form-select {
+    border: 2px solid #e0e0e0;
+    border-radius: 12px;
+    padding: 12px 15px;
+    font-size: 1rem;
+    transition: all 0.3s ease;
+    background-color: #f8f9fa;
+    width: 100%;
+}
+
+.form-control:focus, .form-select:focus {
+    border-color: #667eea;
+    box-shadow: 0 0 0 0.2rem rgba(102, 126, 234, 0.25);
+    background-color: white;
+    outline: none;
+}
+
+.form-control:hover, .form-select:hover {
+    border-color: #b3b3b3;
+}
+
+textarea.form-control {
+    min-height: 200px;
+    resize: vertical;
+}
+
+/* 错误信息 */
+.errorlist {
+    list-style: none;
+    padding: 10px 15px;
+    margin: 10px 0 0;
+    background: #fff3f3;
+    border-left: 4px solid #dc3545;
+    border-radius: 8px;
+    color: #dc3545;
+    font-size: 0.9rem;
+}
+
+.errorlist li {
+    margin: 5px 0;
+}
+
+.text-danger {
+    color: #dc3545;
+    font-size: 0.9rem;
+    margin-top: 5px;
+}
+
+/* 匿名选项 */
+.form-check {
+    background: linear-gradient(135deg, #f5f7fa 0%, #e9ecef 100%);
+    border-radius: 12px;
+    padding: 15px 20px;
+    margin: 20px 0;
+    display: flex;
+    align-items: center;
+    gap: 10px;
+}
+
+.form-check-input {
+    width: 20px;
+    height: 20px;
+    cursor: pointer;
+    accent-color: #667eea;
+}
+
+.form-check-input:checked {
+    background-color: #667eea;
+    border-color: #667eea;
+}
+
+.form-check-label {
+    color: #495057;
+    font-size: 1rem;
+    font-weight: 500;
+    cursor: pointer;
+}
+
+.form-check-label i {
+    color: #667eea;
+    margin-right: 6px;
+}
+
+/* 按钮样式 */
+.form-actions {
+    display: flex;
+    gap: 15px;
+    margin-top: 30px;
+}
+
+.btn-submit {
+    background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+    border: none;
+    border-radius: 25px;
+    padding: 12px 30px;
+    font-weight: 600;
+    font-size: 1rem;
+    transition: all 0.3s ease;
+    flex: 1;
+    color: white;
+    cursor: pointer;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
+}
+
+.btn-submit:hover {
+    transform: translateY(-2px);
+    box-shadow: 0 10px 20px rgba(102, 126, 234, 0.3);
+}
+
+.btn-cancel {
+    background: #f8f9fa;
+    border: 1px solid #dee2e6;
+    border-radius: 25px;
+    padding: 12px 30px;
+    font-weight: 500;
+    font-size: 1rem;
+    transition: all 0.3s ease;
+    flex: 1;
+    color: #667eea;
+    text-decoration: none;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
+}
+
+.btn-cancel:hover {
+    background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+    color: white;
+    border-color: transparent;
+    transform: translateY(-2px);
+}
+
+/* 提示信息 */
+.help-text {
+    display: block;
+    margin-top: 8px;
+    color: #6c757d;
+    font-size: 0.85rem;
+    background: #f8f9fa;
+    padding: 8px 12px;
+    border-radius: 8px;
+    border-left: 3px solid #667eea;
+}
+
+/* 分类选项美化 */
+select.form-select {
+    appearance: none;
+    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='16' viewBox='0 0 24 24' fill='none' stroke='%23666' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpolyline points='6 9 12 15 18 9'%3E%3C/polyline%3E%3C/svg%3E");
+    background-repeat: no-repeat;
+    background-position: right 15px center;
+    background-size: 16px;
+}
+
+/* 响应式 */
+@media (max-width: 768px) {
+    .post-container {
+        margin: 1rem;
+    }
+    
+    .post-card .card-header {
+        padding: 20px;
+    }
+    
+    .post-card .card-header h3 {
+        font-size: 1.5rem;
+    }
+    
+    .post-card .card-body {
+        padding: 20px;
+    }
+    
+    .form-actions {
+        flex-direction: column;
+    }
+    
+    .btn-submit, .btn-cancel {
+        width: 100%;
+    }
+}
+</style>
+{% endblock %}
+
+{% block content %}
+<div class="post-container">
+    <div class="post-card">
+        <div class="card-header">
+            <h3>
+                <i class="fas fa-pen"></i>发布新帖
+            </h3>
+        </div>
+        <div class="card-body">
+            <form method="post" novalidate>
+                {% csrf_token %}
+
+                <!-- 分类选择 -->
+                <div class="form-group">
+                    <label for="{{ form.category.id_for_label }}" class="form-label">
+                        <i class="fas fa-tag"></i>{{ form.category.label }}
+                    </label>
+                    {{ form.category }}
+                    {% if form.category.errors %}
+                        <div class="errorlist">{{ form.category.errors }}</div>
+                    {% endif %}
+                    <small class="help-text">选择帖子所属的分类，方便其他用户查找</small>
+                </div>
+
+                <!-- 标题 -->
+                <div class="form-group">
+                    <label for="{{ form.title.id_for_label }}" class="form-label">
+                        <i class="fas fa-heading"></i>{{ form.title.label }}
+                    </label>
+                    {{ form.title }}
+                    {% if form.title.errors %}
+                        <div class="errorlist">{{ form.title.errors }}</div>
+                    {% endif %}
+                    <small class="help-text">用简洁的语言概括帖子内容，吸引更多人阅读</small>
+                </div>
+
+                <!-- 内容 -->
+                <div class="form-group">
+                    <label for="{{ form.content.id_for_label }}" class="form-label">
+                        <i class="fas fa-align-left"></i>{{ form.content.label }}
+                    </label>
+                    {{ form.content }}
+                    {% if form.content.errors %}
+                        <div class="errorlist">{{ form.content.errors }}</div>
+                    {% endif %}
+                    <small class="help-text">详细描述你的想法、经历或问题，分享你的故事</small>
+                </div>
+
+                {% comment %} <!-- 匿名选项 -->
+                <div class="form-check">
+                    {{ form.anonymous }}
+                    <label class="form-check-label" for="{{ form.anonymous.id_for_label }}">
+                        <i class="fas fa-user-secret"></i> {{ form.anonymous.label }}
+                    </label>
+                </div>
+                <small class="help-text" style="margin-top: -10px; margin-bottom: 20px;">勾选后将以匿名身份发布，保护你的隐私</small> {% endcomment %}
+
+                <!-- 按钮区域 -->
+                <div class="form-actions">
+                    <button type="submit" class="btn-submit">
+                        <i class="fas fa-paper-plane"></i> 发布帖子
+                    </button>
+                    <a href="javascript:history.back()" class="btn-cancel">
+                        <i class="fas fa-times"></i> 取消
+                    </a>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>
+{% endblock %}

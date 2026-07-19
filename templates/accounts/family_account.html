@@ -1,0 +1,19 @@
+{% extends "base.html" %}
+{% block title %}家庭账户关联{% endblock %}
+{% block content %}
+<h2>添加家庭成员</h2>
+<form method="post">
+    {% csrf_token %}
+    {{ form.as_p }}
+    <button class="btn btn-primary">关联</button>
+</form>
+
+<h3 class="mt-4">已关联家庭成员</h3>
+<ul>
+    {% for member in family_members %}
+        <li>{{ member.username }}（匿名等级：{{ member.anonymous_level }}）</li>
+    {% empty %}
+        <li>暂无家庭成员</li>
+    {% endfor %}
+</ul>
+{% endblock %}

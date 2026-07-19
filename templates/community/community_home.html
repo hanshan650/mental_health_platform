@@ -1,0 +1,255 @@
+{% extends "base.html" %}
+{% load static %}
+
+{% block title %}心理社区{% endblock %}
+
+{% block extra_css %}
+<style>
+.community-header {
+    background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+    color: white;
+    border-radius: 20px;
+    padding: 40px 30px;
+    margin-bottom: 30px;
+    box-shadow: 0 10px 30px rgba(102, 126, 234, 0.3);
+}
+
+.community-header h2 {
+    font-size: 2.5rem;
+    font-weight: 600;
+    margin-bottom: 15px;
+}
+
+.community-header p {
+    font-size: 1.2rem;
+    opacity: 0.95;
+    margin-bottom: 0;
+    max-width: 600px;
+}
+
+.feature-card {
+    border: none;
+    border-radius: 20px;
+    box-shadow: 0 5px 20px rgba(0,0,0,0.08);
+    transition: all 0.3s ease;
+    height: 100%;
+    overflow: hidden;
+    position: relative;
+}
+
+.feature-card:hover {
+    transform: translateY(-10px);
+    box-shadow: 0 20px 30px rgba(102, 126, 234, 0.2);
+}
+
+.feature-card .card-body {
+    padding: 30px 25px;
+    text-align: center;
+    background: white;
+}
+
+.feature-icon {
+    width: 90px;
+    height: 90px;
+    border-radius: 50%;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    margin: 0 auto 20px;
+    background: linear-gradient(135deg, #f5f7fa 0%, #e9ecef 100%);
+    transition: all 0.3s ease;
+}
+
+.feature-card:hover .feature-icon {
+    transform: scale(1.1);
+}
+
+.feature-icon i {
+    font-size: 40px;
+}
+
+.feature-card:nth-child(1) .feature-icon i { color: #667eea; }  /* 论坛 - 紫色 */
+.feature-card:nth-child(2) .feature-icon i { color: #28a745; }  /* 小组 - 绿色 */
+.feature-card:nth-child(3) .feature-icon i { color: #fd7e14; }  /* 树洞 - 橙色 */
+.feature-card:nth-child(4) .feature-icon i { color: #17a2b8; }  /* 备用 - 青色 */
+
+.feature-card .card-title {
+    font-size: 1.5rem;
+    font-weight: 600;
+    color: #333;
+    margin-bottom: 15px;
+}
+
+.feature-card .card-text {
+    color: #666;
+    font-size: 1rem;
+    line-height: 1.6;
+    margin-bottom: 20px;
+}
+
+.feature-card .btn {
+    background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+    border: none;
+    border-radius: 30px;
+    padding: 10px 30px;
+    font-weight: 500;
+    color: white;
+    transition: all 0.3s ease;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
+}
+
+.feature-card .btn:hover {
+    transform: scale(1.05);
+    box-shadow: 0 10px 20px rgba(102, 126, 234, 0.3);
+}
+
+.feature-card .btn i {
+    font-size: 0.9rem;
+    transition: transform 0.3s;
+}
+
+.feature-card .btn:hover i {
+    transform: translateX(5px);
+}
+
+.feature-card .btn-outline {
+    background: transparent;
+    border: 2px solid #667eea;
+    color: #667eea;
+}
+
+.feature-card .btn-outline:hover {
+    background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+    color: white;
+    border-color: transparent;
+}
+
+/* 预留卡片样式 */
+.reserved-card {
+    opacity: 0.8;
+    cursor: default;
+    background: #f8f9fa;
+}
+
+.reserved-card .feature-icon {
+    background: #e9ecef;
+}
+
+.reserved-card .feature-icon i {
+    color: #adb5bd !important;
+}
+
+.reserved-card .card-title {
+    color: #6c757d;
+}
+
+.reserved-card .coming-soon {
+    display: inline-block;
+    padding: 5px 15px;
+    background: #e9ecef;
+    color: #6c757d;
+    border-radius: 20px;
+    font-size: 0.9rem;
+    font-weight: 500;
+}
+
+.reserved-card:hover {
+    transform: none;
+    box-shadow: 0 5px 20px rgba(0,0,0,0.08);
+}
+
+/* 响应式调整 */
+@media (max-width: 768px) {
+    .community-header {
+        padding: 30px 20px;
+    }
+    
+    .community-header h2 {
+        font-size: 2rem;
+    }
+    
+    .community-header p {
+        font-size: 1rem;
+    }
+    
+    .feature-card .card-body {
+        padding: 25px 20px;
+    }
+}
+</style>
+{% endblock %}
+
+{% block content %}
+<div class="container mt-4">
+    <!-- 头部区域 -->
+    <div class="community-header">
+        <h2><i class="fas fa-heart me-3"></i>心理社区</h2>
+        <p>在这里，你可以找到倾听者，也可以成为倾听者。分享经历，获得支持，一起成长。</p>
+    </div>
+
+    <!-- 功能卡片区域 - 三张卡片 -->
+    <div class="row">
+        <!-- 卡片1: 心理论坛 -->
+        <div class="col-md-4 mb-4">
+            <div class="feature-card">
+                <div class="card-body">
+                    <div class="feature-icon">
+                        <i class="fas fa-comments"></i>
+                    </div>
+                    <h5 class="card-title">心理论坛</h5>
+                    <p class="card-text">参与心理健康话题讨论，分享经验、倾诉烦恼，在交流中获得理解和支持。</p>
+                    <a href="{% url 'community:forum_list' %}" class="btn">
+                        进入论坛 <i class="fas fa-arrow-right"></i>
+                    </a>
+                </div>
+            </div>
+        </div>
+        
+        <!-- 卡片2: 同伴支持小组 -->
+        <div class="col-md-4 mb-4">
+            <div class="feature-card">
+                <div class="card-body">
+                    <div class="feature-icon">
+                        <i class="fas fa-users"></i>
+                    </div>
+                    <h5 class="card-title">支持小组</h5>
+                    <p class="card-text">加入或创建支持小组，与有相似经历的人互相陪伴、鼓励，共同成长。</p>
+                    <a href="{% url 'community:group_list' %}" class="btn">
+                        浏览小组 <i class="fas fa-arrow-right"></i>
+                    </a>
+                </div>
+            </div>
+        </div>
+        
+        <!-- 卡片3: 情绪树洞（链接到 chatbot） -->
+        <div class="col-md-4 mb-4">
+            <div class="feature-card">
+                <div class="card-body">
+                    <div class="feature-icon">
+                        <i class="fas fa-tree"></i>
+                    </div>
+                    <h5 class="card-title">情绪树洞</h5>
+                    <p class="card-text">24小时AI陪伴，随时倾诉你的心事。这里没有评判，只有温暖的倾听和回应。</p>
+                    <a href="{% url 'chatbot:chat_home' %}" class="btn">
+                        开始倾诉 <i class="fas fa-arrow-right"></i>
+                    </a>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- 预留区域：三行布局，方便后续添加功能 -->
+    <div class="row mt-2">
+        <div class="col-12">
+            <div class="text-center text-muted small">
+                <i class="fas fa-circle me-1" style="font-size: 6px; color: #667eea;"></i>
+                <i class="fas fa-circle me-1" style="font-size: 6px; color: #28a745;"></i>
+                <i class="fas fa-circle me-1" style="font-size: 6px; color: #fd7e14;"></i>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}

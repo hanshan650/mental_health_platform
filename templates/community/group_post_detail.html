@@ -1,0 +1,309 @@
+<!-- templates/community/group_post_detail.html -->
+{% extends 'base.html' %}
+{% load static %}
+
+{% block content %}
+<div class="container mt-4">
+    <div class="row">
+        <div class="col-lg-8 mx-auto">
+            <!-- 返回按钮 -->
+            <div class="mb-3">
+                <a href="{% url 'community:group_detail' group.id %}" class="btn btn-outline-secondary">
+                    <i class="fas fa-arrow-left me-2"></i>返回小组
+                </a>
+            </div>
+
+            <!-- 帖子卡片 -->
+            <div class="card">
+                <div class="card-header">
+                    <div class="d-flex justify-content-between align-items-center">
+                        <div class="d-flex align-items-center">
+                            <div class="default-avatar rounded-circle bg-primary text-white d-flex align-items-center justify-content-center me-2"
+                                 style="width:40px; height:40px; font-size:18px;">
+                                {{ post.author.username|first|upper }}
+                            </div>
+                            <div>
+                                <div class="fw-bold">{{ post.author.username }}</div>
+                                <small class="text-muted">{{ post.created_at|date:"Y-m-d H:i" }}</small>
+                            </div>
+                        </div>
+                        <div>
+                            {% if post.is_pinned %}
+                            <span class="badge bg-warning me-2">置顶</span>
+                            {% endif %}
+                            {% if post.is_essence %}
+                            <span class="badge bg-success me-2">精华</span>
+                            {% endif %}
+                            <span class="badge bg-light text-dark">{{ post.get_post_type_display }}</span>
+                        </div>
+                    </div>
+                </div>
+                
+                <div class="card-body">
+                    <h3 class="mb-3">{{ post.title }}</h3>
+                    
+                    <div class="post-content p-3 bg-light rounded mb-4" style="min-height: 200px; white-space: pre-wrap;">
+                        {{ post.content|linebreaks }}
+                    </div>
+                    
+                    <!-- 附件 -->
+                    {% if post.attachments %}
+                    <div class="mb-3">
+                        <a href="{{ post.attachments.url }}" class="btn btn-sm btn-outline-primary" target="_blank">
+                            <i class="fas fa-download me-2"></i>下载附件
+                        </a>
+                    </div>
+                    {% endif %}
+                    
+                    <!-- 统计信息 -->
+                    <div class="row text-center border-top pt-3">
+                        <div class="col-4">
+                            <span class="d-block fw-bold fs-5">{{ post.view_count }}</span>
+                            <small class="text-muted">浏览次数</small>
+                        </div>
+                        <div class="col-4">
+                            <span class="d-block fw-bold fs-5">{{ post.like_count }}</span>
+                            <small class="text-muted">点赞数</small>
+                        </div>
+                        <div class="col-4">
+                            <span class="d-block fw-bold fs-5">{{ post.comment_count }}</span>
+                            <small class="text-muted">评论数</small>
+                        </div>
+                    </div>
+                </div>
+                
+                <!-- 操作栏 -->
+                <div class="card-footer">
+                    <div class="d-flex justify-content-between align-items-center">
+                        <div>
+                            <!-- 点赞按钮 -->
+                            <button class="btn btn-outline-primary btn-sm me-2" id="likeBtn" data-post-id="{{ post.id }}">
+                                <i class="{% if user_liked %}fas{% else %}far{% endif %} fa-heart me-1"></i>
+                                <span id="likeCount">{{ post.like_count }}</span> 点赞
+                            </button>
+                            
+                            <!-- 评论按钮（滚动到评论区） -->
+                            <a href="#commentSection" class="btn btn-outline-secondary btn-sm">
+                                <i class="far fa-comment me-1"></i>{{ post.comment_count }} 评论
+                            </a>
+                        </div>
+                        
+                        <div>
+                            <!-- 复制链接 -->
+                            <button class="btn btn-outline-secondary btn-sm me-2" onclick="copyPostLink()">
+                                <i class="fas fa-link me-1"></i>复制链接
+                            </button>
+                            
+                            <!-- 举报 -->
+                            <button class="btn btn-outline-warning btn-sm me-2" data-bs-toggle="modal" data-bs-target="#reportModal">
+                                <i class="fas fa-flag me-1"></i>举报
+                            </button>
+                            
+                            <!-- 删除（作者或管理员） -->
+                            {% if post.author == user or is_admin %}
+                            <form action="{% url 'community:delete_group_post' post.id %}" method="post" class="d-inline" onsubmit="return confirm('确定要删除这篇帖子吗？');">
+                                {% csrf_token %}
+                                <button type="submit" class="btn btn-outline-danger btn-sm">
+                                    <i class="fas fa-trash me-1"></i>删除
+                                </button>
+                            </form>
+                            {% endif %}
+                        </div>
+                    </div>
+                </div>
+            </div>
+            
+            <!-- 评论区域 -->
+            <div class="card mt-3" id="commentSection">
+                <div class="card-header">
+                    <h6 class="mb-0">💬 评论 ({{ post.comment_count }})</h6>
+                </div>
+                
+                <!-- 评论列表 -->
+                <div class="card-body">
+                    {% if comments %}
+                        {% for comment in comments %}
+                        <div class="comment-item mb-3" id="comment-{{ comment.id }}">
+                            <div class="d-flex justify-content-between">
+                                <div class="d-flex">
+                                    <div class="default-avatar rounded-circle bg-secondary text-white d-flex align-items-center justify-content-center me-2"
+                                         style="width:32px; height:32px; font-size:14px;">
+                                        {{ comment.author.username|first|upper }}
+                                    </div>
+                                    <div>
+                                        <div class="d-flex align-items-center">
+                                            <span class="fw-bold me-2">{{ comment.author.username }}</span>
+                                            <small class="text-muted">{{ comment.created_at|timesince }}前</small>
+                                        </div>
+                                        <p class="mb-1">{{ comment.content }}</p>
+                                        
+                                        <!-- 评论操作 -->
+                                        {% if comment.author == user or is_admin %}
+                                        <form action="{% url 'community:delete_comment' comment.id %}" method="post" class="d-inline" onsubmit="return confirm('确定要删除这条评论吗？');">
+                                            {% csrf_token %}
+                                            <button type="submit" class="btn btn-link text-danger p-0" style="font-size: 12px;">
+                                                <i class="fas fa-trash me-1"></i>删除
+                                            </button>
+                                        </form>
+                                        {% endif %}
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                        {% if not forloop.last %}<hr>{% endif %}
+                        {% endfor %}
+                    {% else %}
+                        <p class="text-muted text-center py-3">暂无评论，来说两句吧~</p>
+                    {% endif %}
+                </div>
+                
+                <!-- 发表评论 -->
+                <div class="card-footer">
+                    <form action="{% url 'community:add_group_comment' post.id %}" method="post">
+                        {% csrf_token %}
+                        <div class="input-group">
+                            {{ comment_form.content }}
+                            <button class="btn btn-primary" type="submit">
+                                <i class="fas fa-paper-plane me-2"></i>发布
+                            </button>
+                        </div>
+                    </form>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- 举报模态框 -->
+<div class="modal fade" id="reportModal" tabindex="-1">
+    <div class="modal-dialog">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h5 class="modal-title">
+                    <i class="fas fa-flag text-warning me-2"></i>举报帖子
+                </h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+            </div>
+            <form action="{% url 'community:report_group_post' post.id %}" method="post">
+                {% csrf_token %}
+                <div class="modal-body">
+                    <p>您确定要举报这篇帖子吗？</p>
+                    <div class="mb-3">
+                        <label class="form-label">举报原因</label>
+                        <select name="reason" class="form-select" required>
+                            <option value="">请选择</option>
+                            <option value="广告营销">广告营销</option>
+                            <option value="人身攻击">人身攻击</option>
+                            <option value="色情低俗">色情低俗</option>
+                            <option value="其他违规">其他违规</option>
+                        </select>
+                    </div>
+                </div>
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">取消</button>
+                    <button type="submit" class="btn btn-warning">提交举报</button>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>
+
+<script>
+// 复制链接
+function copyPostLink() {
+    const url = window.location.href;
+    navigator.clipboard.writeText(url).then(function() {
+        alert('链接已复制到剪贴板');
+    });
+}
+
+// 点赞功能
+document.getElementById('likeBtn')?.addEventListener('click', function() {
+    const postId = this.dataset.postId;
+    const likeIcon = this.querySelector('i');
+    const likeCount = document.getElementById('likeCount');
+    
+    fetch(`/community/post/${postId}/like/`, {
+        method: 'POST',
+        headers: {
+            'X-CSRFToken': '{{ csrf_token }}',
+            'Content-Type': 'application/json'
+        }
+    })
+    .then(response => response.json())
+    .then(data => {
+        if (data.liked) {
+            likeIcon.classList.remove('far');
+            likeIcon.classList.add('fas');
+        } else {
+            likeIcon.classList.remove('fas');
+            likeIcon.classList.add('far');
+        }
+        likeCount.textContent = data.like_count;
+    })
+    .catch(error => console.error('点赞失败:', error));
+});
+</script>
+
+<style>
+.default-avatar {
+    background: linear-gradient(135deg, #667eea, #764ba2);
+    color: white;
+    font-weight: bold;
+}
+
+.card {
+    border: none;
+    border-radius: 15px;
+    box-shadow: 0 5px 20px rgba(0,0,0,0.1);
+}
+
+.card-header {
+    background: #f8f9fa;
+    border-bottom: 1px solid #eee;
+    border-radius: 15px 15px 0 0 !important;
+    padding: 15px 20px;
+}
+
+.post-content {
+    font-size: 16px;
+    line-height: 1.8;
+}
+
+.btn-outline-primary {
+    border-color: #667eea;
+    color: #667eea;
+}
+
+.btn-outline-primary:hover {
+    background: linear-gradient(135deg, #667eea, #764ba2);
+    color: white;
+    border-color: transparent;
+}
+
+.comment-item {
+    padding: 10px;
+    border-radius: 10px;
+    transition: background-color 0.2s;
+}
+
+.comment-item:hover {
+    background-color: #f8f9fa;
+}
+
+#commentSection .input-group textarea {
+    border: 2px solid #e0e0e0;
+    border-radius: 10px 0 0 10px;
+    resize: none;
+}
+
+#commentSection .input-group textarea:focus {
+    border-color: #667eea;
+    box-shadow: none;
+}
+
+#commentSection .input-group button {
+    border-radius: 0 10px 10px 0;
+}
+</style>
+{% endblock %}

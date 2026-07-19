@@ -1,0 +1,13 @@
+{% extends "base.html" %}
+
+{% block title %}阶段性心理健康评估{% endblock %}
+
+{% block content %}
+<div class="container mt-4">
+    <h2>阶段性心理健康评估</h2>
+    <p>点击下面按钮，AI将生成个性化问卷：</p>
+    <a href="{% url 'assessments:assessments_fill' %}" class="btn btn-primary btn-lg">
+        开始评估
+    </a>
+</div>
+{% endblock %}

@@ -1,0 +1,754 @@
+<!-- templates/community/group_detail.html -->
+{% extends 'base.html' %}
+{% load static %}
+
+{% block content %}
+<div class="container mt-4">
+    <!-- 小组封面 -->
+    <div class="group-cover mb-4" style="height: 200px; background: linear-gradient(135deg, #667eea, #764ba2); border-radius: 15px; position: relative;">
+        {% if group.cover_image %}
+        <img src="{{ group.cover_image.url }}" style="width:100%; height:100%; object-fit:cover; border-radius:15px;">
+        {% endif %}
+        
+        <!-- 返回按钮 -->
+        <div class="position-absolute top-0 start-0 m-3">
+            <a href="{% url 'community:group_list' %}" class="btn btn-light btn-sm">
+                <i class="fas fa-arrow-left me-1"></i>返回列表
+            </a>
+        </div>
+        
+        <!-- 小组头像和基本信息 -->
+        <div class="position-absolute" style="bottom: -30px; left: 30px;">
+            <div class="d-flex align-items-end">
+                <div class="group-avatar-large me-3" style="width:100px; height:100px;">
+                    {% if group.avatar %}
+                    <img src="{{ group.avatar.url }}" width="100" height="100" class="rounded-circle border border-4 border-white">
+                    {% else %}
+                    <div class="default-avatar rounded-circle bg-primary text-white d-flex align-items-center justify-content-center border border-4 border-white"
+                         style="width:100px; height:100px; font-size:40px;">
+                        {{ group.name|first|upper }}
+                    </div>
+                    {% endif %}
+                </div>
+                <div class="text-white" style="text-shadow: 0 2px 4px rgba(0,0,0,0.3);">
+                    <h3 class="mb-1">{{ group.name }}</h3>
+                    <div>
+                        <span class="badge bg-light text-dark me-2">{{ group.get_category_display }}</span>
+                        <span class="me-3"><i class="fas fa-users me-1"></i>{{ group.member_count }}人</span>
+                        <span><i class="fas fa-file-alt me-1"></i>{{ group.post_count }}帖</span>
+                    </div>
+                </div>
+            </div>
+        </div>
+        
+          <!-- 加入/退出按钮 -->
+          <div class="position-absolute" style="bottom: 20px; right: 30px;">
+            {% if user.is_authenticated %}
+                {% if is_member %}
+                    <!-- 已加入状态 - 显示发布帖子按钮和管理员菜单 -->
+                    <div class="btn-group">
+                        <a href="{% url 'community:create_group_post' group.id %}" class="btn btn-primary">
+                            <i class="fas fa-pen me-2"></i>发布帖子
+                       </a>
+                       <button type="button" class="btn btn-success dropdown-toggle dropdown-toggle-split" data-bs-toggle="dropdown">
+                            <span class="visually-hidden">切换下拉菜单</span>
+                        </button>
+                        <ul class="dropdown-menu dropdown-menu-end">
+                           <!-- 成员选项 -->
+                            <li>
+                                <form action="{% url 'community:leave_group' group.id %}" method="post">
+                                    {% csrf_token %}
+                                    <button type="submit" class="dropdown-item text-danger" onclick="return confirm('确定要退出小组吗？')">
+                                        <i class="fas fa-sign-out-alt me-2"></i>退出小组
+                                   </button>
+                                </form>
+                             </li>
+                  
+                            <!-- 管理员专属选项 -->
+                            {% if is_admin %}
+                            <li><hr class="dropdown-divider"></li>
+                            <li>
+                                <a class="dropdown-item" href="{% url 'community:manage_applications' group.id %}">
+                                    <i class="fas fa-clipboard-list me-2"></i>管理申请
+                                    <!-- 这里需要在视图中添加 pending_count 变量，或者使用自定义模板标签 -->
+                                </a>
+                            <li>
+                                <a class="dropdown-item" href="{% url 'community:group_settings' group.id %}">
+                                    <i class="fas fa-cog me-2"></i>小组设置
+                                </a>
+                            </li>
+                            <li>
+                                <a class="dropdown-item" href="{% url 'community:member_management' group.id %}">
+                                   <i class="fas fa-user-cog me-2"></i>成员管理
+                               </a>
+                            </li>
+                            {% endif %}
+                       </ul>
+                    </div>
+                {% else %}
+                    <!-- 未加入状态 - 显示加入按钮 -->
+                    <form action="{% url 'community:join_group' group.id %}" method="post" class="d-inline">
+                        {% csrf_token %}
+                        <button type="submit" class="btn btn-primary">
+                            <i class="fas fa-plus-circle me-2"></i>加入小组
+                        </button>
+                    </form>
+                {% endif %}
+            {% else %}
+                <a href="{% url 'accounts:login' %}?next={{ request.path }}" class="btn btn-primary">
+                    <i class="fas fa-sign-in-alt me-2"></i>登录后加入
+                </a>
+            {% endif %}
+          </div>
+    </div>
+    
+    <!-- 主要内容区 -->
+    <div class="row mt-5">
+        <div class="col-md-8">
+            <!-- 小组介绍 -->
+            <div class="card mb-4">
+                <div class="card-header">
+                    <h5 class="mb-0">📝 小组介绍</h5>
+                </div>
+                <div class="card-body">
+                    <p>{{ group.description }}</p>
+                    
+                    <!-- 标签 -->
+                    {% if group.tags %}
+                    <div class="mt-3">
+                        {% for tag in group.tags.split %}
+                        <span class="badge bg-light text-dark me-1">#{{ tag }}</span>
+                        {% endfor %}
+                    </div>
+                    {% endif %}
+                    
+                    <!-- 小组信息 -->
+                    <div class="row mt-3">
+                        <div class="col-md-6">
+                            <small class="text-muted d-block">创建者：{{ group.creator.username }}</small>
+                            <small class="text-muted d-block">创建时间：{{ group.created_at|date:"Y-m-d" }}</small>
+                        </div>
+                        <div class="col-md-6">
+                            <small class="text-muted d-block">可见性：
+                                {% if group.visibility == 'public' %}
+                                    <span class="badge bg-success">公开</span>
+                                {% elif group.visibility == 'private' %}
+                                    <span class="badge bg-secondary">私密</span>
+                                {% else %}
+                                    <span class="badge bg-warning">需审核</span>
+                                {% endif %}
+                            </small>
+                            <small class="text-muted d-block">最大成员数：{{ group.max_members }}人</small>
+                        </div>
+                    </div>
+                </div>
+            </div>
+            
+            <!-- 帖子列表 - 非成员只能看到提示 -->
+            <div class="card">
+                <div class="card-header d-flex justify-content-between align-items-center">
+                    <h5 class="mb-0">💬 小组帖子</h5>
+                </div>
+                
+                <div class="list-group list-group-flush">
+                    {% if is_member %}
+                        <!-- 成员可以看到帖子列表 -->
+                        {% for post in posts %}
+                        <div class="list-group-item">
+                            <div class="d-flex justify-content-between align-items-start">
+                                <div class="flex-grow-1" style="padding-right: 100px;">
+                                    <div class="d-flex align-items-center mb-2">
+                                        {% if post.is_pinned %}
+                                        <span class="badge bg-warning me-2">置顶</span>
+                                        {% endif %}
+                                        {% if post.is_essence %}
+                                        <span class="badge bg-success me-2">精华</span>
+                                        {% endif %}
+                                        <span class="badge bg-light text-dark">{{ post.get_post_type_display }}</span>
+                                    </div>
+            
+                                    <h6 class="mb-1">
+                                        <a href="{% url 'community:group_post_detail' post.id %}" class="text-decoration-none">
+                                            {{ post.title }}
+                                        </a>
+                                    </h6>
+            
+                                    <p class="small text-muted mb-2">{{ post.content|truncatechars:100 }}</p>
+            
+                                    <div class="d-flex small text-muted">
+                                        <span class="me-3"><i class="fas fa-user me-1"></i>{{ post.author.username }}</span>
+                                        <span class="me-3"><i class="fas fa-clock me-1"></i>{{ post.created_at|timesince }}前</span>
+                                        <span class="me-3"><i class="fas fa-eye me-1"></i>{{ post.view_count }}</span>
+                                        <span class="me-3"><i class="fas fa-heart me-1"></i>{{ post.like_count }}</span>
+                                        <span><i class="fas fa-comment me-1"></i>{{ post.comment_count }}</span>
+                                    </div>
+                                </div>
+        
+                                    <!-- 悬停显示的操作按钮 -->
+                                    <div class="post-actions">
+                                        <!-- 复制链接 -->
+                                        <button class="action-btn copy-btn" onclick="copyPostLink('{{ post.id }}')" title="复制链接">
+                                            <span style="font-size: 18px;">🔗</span>
+                                        </button>
+                                    
+                                        <!-- 举报  -->
+                                        <button class="action-btn report-btn" data-bs-toggle="modal" data-bs-target="#reportModal{{ post.id }}" title="举报">
+                                            <span style="font-size: 18px;">🚩</span>
+                                        </button>
+                                    
+                                        <!-- 删除（作者 或 管理员/创建者） -->
+                                        {% if post.author == user or is_admin %}
+                                        <form action="{% url 'community:delete_group_post' post.id %}" method="post" class="d-inline" onsubmit="return confirm('确定要删除这篇帖子吗？');">
+                                            {% csrf_token %}
+                                            <button type="submit" class="action-btn delete-btn" title="删除">
+                                                <span style="font-size: 18px;">🗑️</span>
+                                            </button>
+                                        </form>
+                                        {% endif %}
+                                    </div>
+                                
+                            </div>
+                        </div>
+
+                        <!-- 举报模态框 - 放在每个帖子后面 -->
+                        <div class="modal fade" id="reportModal{{ post.id }}" tabindex="-1" aria-labelledby="reportModalLabel{{ post.id }}" aria-hidden="true">
+                            <div class="modal-dialog">
+                                <div class="modal-content">
+                                    <div class="modal-header">
+                                        <h5 class="modal-title" id="reportModalLabel{{ post.id }}">
+                                            <i class="fas fa-flag text-warning me-2"></i>举报帖子
+                                        </h5>
+                                        <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+                                    </div>
+                                    <form action="{% url 'community:report_group_post' post.id %}" method="post">
+                                        {% csrf_token %}
+                                        <div class="modal-body">
+                                            <p class="mb-3">您确定要举报这篇帖子吗？</p>
+
+                                            <div class="mb-3">
+                                                <label class="form-label">举报原因</label>
+                                                <select name="reason" class="form-select" required>
+                                                    <option value="">请选择举报原因</option>
+                                                    <option value="广告营销">广告营销</option>
+                                                    <option value="人身攻击">人身攻击</option>
+                                                    <option value="色情低俗">色情低俗</option>
+                                                    <option value="谣言虚假">谣言虚假</option>
+                                                    <option value="侵犯隐私">侵犯隐私</option>
+                                                    <option value="其他违规">其他违规</option>
+                                                </select>
+                                            </div>
+                    
+                                            <div class="mb-3">
+                                                <label class="form-label">补充说明（选填）</label>
+                                                <textarea name="description" class="form-control" rows="3" placeholder="请提供更多细节..."></textarea>
+                                            </div>
+                                        </div>
+                                        <div class="modal-footer">
+                                            <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">取消</button>
+                                            <button type="submit" class="btn btn-warning">
+                                                <i class="fas fa-flag me-2"></i>提交举报
+                                            </button>
+                                        </div>
+                                    </form>
+                                </div>
+                            </div>
+                        </div>
+                        {% empty %}
+                        <!-- 原有的空状态代码保持不变 -->
+                        <div class="text-center py-5">
+                            <i class="fas fa-file-alt fa-3x text-muted mb-3"></i>
+                            <p class="text-muted">暂无帖子，快来发布第一条吧！</p>
+                            <a href="{% url 'community:create_group_post' group.id %}" class="btn btn-primary btn-sm">
+                                <i class="fas fa-plus-circle me-1"></i>发布帖子
+                            </a>
+                        </div>
+                        {% endfor %}
+                    {% else %}
+                        <!-- 非成员只能看到提示 -->
+                        <div class="text-center py-5">
+                            <i class="fas fa-lock fa-3x text-muted mb-3"></i>
+                            <h5 class="text-muted">加入小组查看帖子</h5>
+                            <p class="text-muted mb-3">只有小组成员才能查看和发布帖子</p>
+                            <form action="{% url 'community:join_group' group.id %}" method="post" class="d-inline">
+                                {% csrf_token %}
+                                <button type="submit" class="btn btn-primary">
+                                    <i class="fas fa-plus-circle me-2"></i>立即加入
+                                </button>
+                            </form>
+                        </div>
+                    {% endif %}
+                </div>
+            </div>
+        </div>
+        
+        <div class="col-md-4">
+            <!-- 管理员列表 -->
+            <div class="card mb-3">
+                <div class="card-header">
+                    <h6 class="mb-0">👥 管理员</h6>
+                </div>
+                <div class="card-body">
+                    {% for admin in admins %}
+                    <div class="d-flex align-items-center mb-2">
+                        <div class="default-avatar rounded-circle bg-primary text-white d-flex align-items-center justify-content-center me-2"
+                             style="width:30px; height:30px; font-size:14px;">
+                            {{ admin.username|first|upper }}
+                        </div>
+                        <span>{{ admin.username }}</span>
+                        {% if admin == group.creator %}
+                        <span class="badge bg-primary ms-2">创建者</span>
+                        {% endif %}
+                    </div>
+                    {% empty %}
+                    <p class="text-muted small mb-0">暂无管理员</p>
+                    {% endfor %}
+                </div>
+            </div>
+            
+            <!-- 成员列表预览 -->
+            <div class="card mb-3">
+                <div class="card-header d-flex justify-content-between align-items-center">
+                    <h6 class="mb-0">👤 成员 ({{ group.member_count }})</h6>
+                    <button type="button" class="btn btn-link btn-sm p-0" data-bs-toggle="modal" data-bs-target="#membersModal">
+                      查看全部 <i class="fas fa-chevron-right ms-1"></i>
+                    </button>
+                </div>
+                <div class="card-body">
+                    <div class="d-flex flex-wrap">
+                        {% for member in active_members %}
+                        <div class="text-center me-2 mb-2" style="width: 60px;">
+                            <div class="default-avatar rounded-circle bg-secondary text-white d-flex align-items-center justify-content-center mx-auto mb-1"
+                                 style="width:40px; height:40px; font-size:16px;">
+                                {{ member.username|first|upper }}
+                            </div>
+                            <small class="d-block text-truncate">{{ member.username }}</small>
+                        </div>
+                        {% empty %}
+                        <p class="text-muted small mb-0">暂无成员</p>
+                        {% endfor %}
+                    </div>
+                </div>
+            </div>
+            
+            <!-- 入组须知 -->
+            <div class="card">
+                <div class="card-header">
+                    <h6 class="mb-0">📋 入组须知</h6>
+                </div>
+                <div class="card-body small">
+                    <ul class="list-unstyled mb-0">
+                        <li class="mb-2"><i class="fas fa-check-circle text-success me-2"></i>互相尊重，友善交流</li>
+                        <li class="mb-2"><i class="fas fa-check-circle text-success me-2"></i>保护隐私，不泄露他人信息</li>
+                        <li class="mb-2"><i class="fas fa-check-circle text-success me-2"></i>不发布广告和不良信息</li>
+                        <li><i class="fas fa-check-circle text-success me-2"></i>积极分享，互帮互助</li>
+                    </ul>
+                    
+                    {% if group.requires_approval %}
+                    <div class="alert alert-info mt-3 mb-0 small">
+                        <i class="fas fa-info-circle me-2"></i>本小组需要管理员审核才能加入
+                    </div>
+                    {% endif %}
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- 成员列表模态框 -->
+<div class="modal fade" id="membersModal" tabindex="-1" aria-labelledby="membersModalLabel" aria-hidden="true">
+  <div class="modal-dialog modal-lg modal-dialog-scrollable">
+      <div class="modal-content">
+          <div class="modal-header">
+              <h5 class="modal-title" id="membersModalLabel">
+                  <i class="fas fa-users me-2 text-primary"></i>{{ group.name }} - 全部成员
+              </h5>
+              <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+          </div>
+          <div class="modal-body">
+              <!-- 加载动画 -->
+              <div class="text-center py-5" id="membersLoading">
+                  <div class="spinner-border text-primary" role="status">
+                      <span class="visually-hidden">加载中...</span>
+                  </div>
+                  <p class="mt-2 text-muted">加载成员列表...</p>
+              </div>
+              
+              <!-- 成员列表容器（初始隐藏） -->
+              <div id="membersContainer" style="display: none;">
+                  <div class="d-flex justify-content-between align-items-center mb-3">
+                      <span class="badge bg-primary" id="memberCount">0</span>
+                      <input type="text" class="form-control form-control-sm w-auto" placeholder="搜索成员..." id="memberSearch">
+                  </div>
+                  
+                  <div class="member-list" style="max-height: 400px; overflow-y: auto;">
+                      <table class="table table-hover">
+                          <thead class="sticky-top bg-white">
+                              <tr>
+                                  <th>成员</th>
+                                  <th>角色</th>
+                                  <th>加入时间</th>
+                                  <th>最后活跃</th>
+                              </tr>
+                          </thead>
+                          <tbody id="membersTableBody">
+                              <!-- 动态加载成员数据 -->
+                          </tbody>
+                      </table>
+                  </div>
+              </div>
+          </div>
+          <div class="modal-footer">
+              <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">关闭</button>
+          </div>
+      </div>
+  </div>
+</div>
+
+<style>
+.default-avatar {
+    background: linear-gradient(135deg, #667eea, #764ba2);
+    color: white;
+    font-weight: bold;
+}
+
+.btn-primary {
+    background: linear-gradient(135deg, #667eea, #764ba2);
+    border: none;
+}
+
+.btn-primary:hover {
+    transform: scale(1.05);
+}
+
+.btn-success {
+    background: linear-gradient(135deg, #28a745, #20c997);
+    border: none;
+}
+
+.card {
+    border: none;
+    border-radius: 15px;
+    box-shadow: 0 5px 15px rgba(0,0,0,0.08);
+}
+
+.card-header {
+    background: #f8f9fa;
+    border-bottom: 1px solid #eee;
+    font-weight: 600;
+}
+
+.toast {
+    min-width: 300px;
+}
+
+/* 模态框样式 */
+.modal-content {
+    border: none;
+    border-radius: 15px;
+    overflow: hidden;
+}
+
+.modal-header {
+    background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+    color: white;
+    border-bottom: none;
+    padding: 15px 20px;
+}
+
+.modal-header .btn-close {
+    filter: brightness(0) invert(1);
+}
+
+.modal-body {
+    padding: 20px;
+}
+
+.modal-footer {
+    border-top: 1px solid #eee;
+    padding: 15px 20px;
+}
+
+.member-list {
+    border-radius: 10px;
+    border: 1px solid #eee;
+}
+
+.member-list table {
+    margin-bottom: 0;
+}
+
+.member-list th {
+    background: #f8f9fa;
+    color: #666;
+    font-weight: 600;
+    font-size: 14px;
+    padding: 12px;
+    border-bottom: 2px solid #667eea;
+}
+
+.member-list td {
+    padding: 12px;
+    vertical-align: middle;
+    border-bottom: 1px solid #eee;
+}
+
+.member-list tr:last-child td {
+    border-bottom: none;
+}
+
+.member-list tr:hover {
+    background-color: #f8f9fa;
+}
+
+#memberSearch {
+    border: 2px solid #e0e0e0;
+    border-radius: 20px;
+    padding: 8px 15px;
+    width: 200px;
+    transition: all 0.3s;
+}
+
+#memberSearch:focus {
+    border-color: #667eea;
+    box-shadow: none;
+    outline: none;
+}
+
+/* 加载动画 */
+.spinner-border {
+    width: 3rem;
+    height: 3rem;
+}
+
+/* 帖子悬停操作按钮样式 - 彩色图标版 */
+.post-actions {
+    position: absolute;
+    top: 50%;
+    right: 15px;
+    transform: translateY(-50%);
+    opacity: 0;
+    transition: opacity 0.2s ease;
+    z-index: 10;
+    display: flex;
+    gap: 8px;
+}
+
+.list-group-item:hover .post-actions {
+    opacity: 1;
+}
+
+.post-actions .action-btn {
+    width: 36px;
+    height: 36px;
+    border-radius: 50%;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    border: none;
+    cursor: pointer;
+    transition: all 0.2s;
+    box-shadow: 0 2px 5px rgba(0,0,0,0.1);
+}
+
+.post-actions .action-btn i {
+    font-size: 16px;
+}
+
+/* 复制链接按钮 */
+.post-actions .copy-btn {
+    background-color: #e3f2fd;
+    color: #1976d2;
+}
+
+.post-actions .copy-btn:hover {
+    background-color: #1976d2;
+    color: white;
+    transform: scale(1.1);
+    box-shadow: 0 4px 8px rgba(25,118,210,0.3);
+}
+
+/* 举报按钮 */
+.post-actions .report-btn {
+    background-color: #fff3e0;
+    color: #f57c00;
+}
+
+.post-actions .report-btn:hover {
+    background-color: #f57c00;
+    color: white;
+    transform: scale(1.1);
+    box-shadow: 0 4px 8px rgba(245,124,0,0.3);
+}
+
+/* 删除按钮 */
+.post-actions .delete-btn {
+    background-color: #ffebee;
+    color: #d32f2f;
+}
+
+.post-actions .delete-btn:hover {
+    background-color: #d32f2f;
+    color: white;
+    transform: scale(1.1);
+    box-shadow: 0 4px 8px rgba(211,47,47,0.3);
+}
+
+/* 确保帖子内容有足够右边距 */
+.list-group-item .flex-grow-1 {
+    padding-right: 120px;
+}
+
+/* 举报模态框样式 */
+.form-label {
+    font-weight: 500;
+    color: #495057;
+    margin-bottom: 5px;
+}
+
+.form-select, .form-control {
+    border: 2px solid #e0e0e0;
+    border-radius: 10px;
+    padding: 10px 15px;
+    transition: all 0.3s;
+}
+
+.form-select:focus, .form-control:focus {
+    border-color: #667eea;
+    box-shadow: 0 0 0 0.2rem rgba(102,126,234,0.25);
+}
+
+.btn-warning {
+    background: linear-gradient(135deg, #ffc107, #fd7e14);
+    border: none;
+    color: white;
+}
+
+.btn-warning:hover {
+    transform: scale(1.05);
+}
+
+.list-group-item:hover {
+    background-color: #f8f9fa; /* 帖子悬停时背景变浅灰 */
+}
+</style>
+
+<script>
+// 自动隐藏toast消息
+document.addEventListener('DOMContentLoaded', function() {
+    setTimeout(function() {
+        document.querySelectorAll('.toast').forEach(function(toast) {
+            toast.style.display = 'none';
+        });
+    }, 5000);
+});
+
+// 成员列表模态框功能
+document.addEventListener('DOMContentLoaded', function() {
+  const membersModal = document.getElementById('membersModal');
+  
+  membersModal.addEventListener('show.bs.modal', function() {
+      loadGroupMembers();
+  });
+  
+  // 搜索功能
+  document.getElementById('memberSearch')?.addEventListener('input', function(e) {
+      filterMembers(e.target.value);
+  });
+});
+
+let allMembers = [];
+
+function loadGroupMembers() {
+  // 显示加载动画
+  document.getElementById('membersLoading').style.display = 'block';
+  document.getElementById('membersContainer').style.display = 'none';
+  
+  fetch("{% url 'community:get_group_members' group.id %}")
+      .then(response => response.json())
+      .then(data => {
+          if (data.success) {
+              allMembers = data.members;
+              displayMembers(allMembers);
+              document.getElementById('memberCount').textContent = `共 ${data.total} 名成员`;
+              
+              // 隐藏加载动画，显示成员列表
+              document.getElementById('membersLoading').style.display = 'none';
+              document.getElementById('membersContainer').style.display = 'block';
+          }
+      })
+      .catch(error => {
+          console.error('加载成员失败:', error);
+          document.getElementById('membersLoading').innerHTML = `
+              <div class="text-danger">
+                  <i class="fas fa-exclamation-circle fa-2x mb-2"></i>
+                  <p>加载失败，请重试</p>
+              </div>
+          `;
+      });
+}
+
+function displayMembers(members) {
+  const tbody = document.getElementById('membersTableBody');
+  tbody.innerHTML = '';
+  
+  members.forEach(member => {
+      const row = document.createElement('tr');
+      
+      // 角色标签样式
+      let roleBadge = '';
+      if (member.role === 'creator') {
+          roleBadge = '<span class="badge bg-primary">创建者</span>';
+      } else if (member.role === 'admin') {
+          roleBadge = '<span class="badge bg-success">管理员</span>';
+      } else {
+          roleBadge = '<span class="badge bg-secondary">成员</span>';
+      }
+      
+      row.innerHTML = `
+          <td>
+              <div class="d-flex align-items-center">
+                  <div class="default-avatar rounded-circle bg-primary text-white d-flex align-items-center justify-content-center me-2"
+                       style="width:32px; height:32px; font-size:14px;">
+                      ${member.username.charAt(0).toUpperCase()}
+                  </div>
+                  <div>
+                      <div>${member.username}</div>
+                      ${member.is_creator ? '<small class="text-primary">创建者</small>' : ''}
+                  </div>
+              </div>
+          </td>
+          <td>${roleBadge}</td>
+          <td><small>${member.joined_at}</small></td>
+          <td><small>${member.last_active}</small></td>
+      `;
+      tbody.appendChild(row);
+  });
+}
+
+function filterMembers(keyword) {
+  if (!keyword.trim()) {
+      displayMembers(allMembers);
+      return;
+  }
+  
+  const filtered = allMembers.filter(member => 
+      member.username.toLowerCase().includes(keyword.toLowerCase())
+  );
+  displayMembers(filtered);
+}
+
+// 复制帖子链接
+function copyPostLink(postId) {
+    const url = window.location.origin + '/community/group/' + {{ group.id }} + '/post/' + postId + '/';
+    
+    // 使用 Clipboard API
+    navigator.clipboard.writeText(url).then(function() {
+        // 显示成功提示（可以使用 toast）
+        alert('链接已复制到剪贴板');
+    }, function(err) {
+        console.error('复制失败:', err);
+        alert('复制失败，请手动复制');
+    });
+}
+</script>
+{% endblock %}

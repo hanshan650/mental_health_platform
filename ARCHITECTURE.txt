@@ -1,0 +1,226 @@
+================================================================================
+                              心屿 — 心理健康平台 架构文档
+================================================================================
+
+生成日期：2026-06-09
+
+
+一、项目概述
+================================================================================
+
+心屿是一个面向高校学生的心理健康服务平台，基于 Django 5.1.7 全栈开发，集成 AI 
+大模型（DeepSeek）与人脸情绪识别（DeepFace），提供心理评估、AI 情绪树洞、社区互助、
+在线咨询、情绪相机等核心功能。
+
+
+二、技术栈总览
+================================================================================
+
+后端框架      Django 5.1.7 (Python)
+数据库        MySQL 8.x / utf8mb4
+实时通信      Django Channels (ASGI) + WebSocket
+AI 大模型     DeepSeek API (deepseek-chat)
+人脸识别      DeepFace + OpenCV
+前端模板      Django Templates + Bootstrap 5.3 + Font Awesome 6
+认证系统      Django Auth（自定义 CustomUser 模型）
+国际化        zh-hans / Asia/Shanghai
+
+
+三、后端架构
+================================================================================
+
+3.1 Django App 模块划分
+--------------------------------------------------------------------------------
+
+accounts/           用户系统
+  models.py          CustomUser（继承 AbstractUser）
+  forms.py           注册/登录/修改密码/家庭账户表单
+  views.py           注册、登录（邮箱/手机号）、个人中心、家庭账户
+
+assessments/        AI 心理评估
+  models.py          AssessmentSession / AIQuestion / AIAnswer / AIEvaluation / QuestionBank
+  ai_service.py      DeepSeek API 生成个性化问卷 + 智能评分分析
+  views.py           评估流程控制
+
+chatbot/            AI 情绪树洞
+  models.py          ChatSession / ChatMessage / MoodDiary
+  services/ai_service.py  DeepSeek API 温暖陪伴型对话（50-200字回复）
+  views.py           聊天室、心情日记、照片情绪上传
+
+emotion/            情绪分析引擎
+  models.py          EmotionRecord / EmotionStats
+  services/
+    camera_service.py      DeepFace 人脸情绪识别
+    text_analyzer.py       文本情感分析
+    sentiment_analyzer.py  情感打分
+    keyword_extractor.py   关键词提取
+    trend_analyzer.py      情绪趋势分析
+    danger_detector.py     危险词检测
+  views.py           情绪相机、情绪历史
+
+community/          社区互助
+  models.py          ForumPost / ForumPostComment / SupportGroup / GroupMembership / GroupPost
+  views.py           论坛 CRUD、小组管理、成员管理、匿名发帖
+
+counseling/         在线咨询
+  models.py          CounselingRoom / CounselingMessage / 咨询报告
+  consumers.py       WebSocket 实时通信（VideoConsumer）
+  routing.py         ws/counseling/<room_code>/
+  services/emotion_assist.py  咨询辅助情绪监控
+
+analytics/          个人数据分析
+  models.py          WeeklyReport（情绪周报）/ EmotionHeatmap（热力图）
+  services.py        热力图生成、周报统计
+
+site_analytics/     站点统计
+  models.py          DailyVisit（日访问量）
+  views.py           近7日访问量 API
+
+emergency/          心理危机应急（预留模块）
+
+wellness/           自助疗愈工具
+  views.py           盒式呼吸引导
+
+models/deepface/    预训练模型权重存放
+
+
+3.2 核心数据模型 ER 图
+--------------------------------------------------------------------------------
+
+CustomUser --1:N--> AssessmentSession --1:N--> AIQuestion --1:N--> AIAnswer
+CustomUser --1:N--> AssessmentSession --1:N--> AIEvaluation
+CustomUser --1:N--> ChatSession          --1:N--> ChatMessage
+CustomUser --1:N--> MoodDiary            (心情日记，支持照片+情绪分析)
+CustomUser --1:N--> EmotionRecord        (通用情绪记录，GenericForeignKey)
+CustomUser --1:N--> ForumPost            --1:N--> ForumPostComment
+CustomUser --1:N--> CounselingRoom       --1:N--> CounselingMessage
+CounselingRoom --1:1--> CounselingReport
+
+SupportGroup --M:N--> CustomUser (through GroupMembership)
+SupportGroup --1:N--> GroupPost
+
+
+3.3 AI 服务链路
+--------------------------------------------------------------------------------
+
+[DeepSeek API]
+  ├── AI 评估问卷（生成+评分）
+  ├── AI 情绪树洞（温暖陪伴对话）
+  └── AI 报告（周报总结）
+
+[DeepFace + OpenCV]
+  └── 情绪相机（人脸情绪 happy/sad/angry/fear/surprise/neutral/disgust）
+
+
+3.4 实时通信架构
+--------------------------------------------------------------------------------
+
+Browser (WebSocket)
+    │
+    ▼
+ASGI Server (Daphne/Uvicorn)
+    │
+    ▼
+ProtocolTypeRouter
+    ├── http       → Django ASGI Application
+    └── websocket  → AuthMiddlewareStack → URLRouter
+                                              │
+                                              ▼
+                                     ws/counseling/<room_code>/
+                                              │
+                                              ▼
+                                        VideoConsumer
+                                    (咨询室实时文字+视频)
+
+
+3.5 URL 路由总览
+--------------------------------------------------------------------------------
+
+/                    首页 - 平台入口
+/admin/              Django Admin 后台管理
+/accounts/           用户系统（注册/登录/个人中心/家庭账户/修改密码/自我空间）
+/assessments/        AI 评估（心理问卷 + AI 评分）
+/chatbot/            AI 树洞（聊天 + 心情日记）
+/community/          社区（论坛 + 支持小组）
+/counseling/         在线咨询（辅导员-学生咨询室，含 WebSocket）
+/emotion/            情绪分析（情绪相机 + 情绪历史）
+/analytics/          数据分析（情绪周报 + 热力图）
+/site_analytics/     站点统计（日访问量 API）
+/wellness/           自助工具（盒式呼吸）
+/password_reset/     密码重置（Django 内置流程）
+
+
+四、前端架构
+================================================================================
+
+4.1 技术选型
+--------------------------------------------------------------------------------
+
+模板引擎      Django Templates (DTL)
+CSS 框架      Bootstrap 5.3 (CDN)
+图标库        Font Awesome 6.0 (CDN)
+JS            原生 JavaScript + 内联脚本
+
+
+4.2 模板文件结构
+--------------------------------------------------------------------------------
+
+templates/
+├── base.html                        统一布局（紫蓝渐变导航栏 / 圆形头像 / 下拉菜单）
+├── index.html                       首页
+├── accounts/
+│   ├── login.html                   登录页
+│   ├── register.html                注册页
+│   ├── profile.html                 个人中心
+│   ├── change_password.html         修改密码
+│   ├── family_account.html          家庭账户
+│   ├── self_space.html              自我空间（情绪数据展示）
+│   └── password_reset_*.html        密码重置流程
+├── assessments/                     AI 评估问卷页面
+├── chatbot/                         AI 树洞聊天 + 心情日记列表/详情
+├── community/
+│   ├── forum_list.html              论坛帖子列表
+│   ├── post_detail.html             帖子详情
+│   ├── group_list.html              小组列表
+│   ├── group_detail.html            小组详情
+│   └── ...
+├── counseling/
+│   ├── counselor_dashboard.html     辅导员仪表盘
+│   ├── counselor_room.html          咨询室（WebSocket 实时通信）
+│   └── ...
+├── emotion/
+│   ├── camera.html                  情绪相机（拍照/上传 → DeepFace 分析）
+│   └── ...
+└── wellness/
+    └── breathing.html               盒式呼吸引导动画
+
+
+4.3 UI 设计特征
+--------------------------------------------------------------------------------
+
+- 主色调：紫蓝渐变 (#667eea → #764ba2)
+- 导航栏：固定顶部、半透明高亮当前项、hover 上浮动画
+- 头像：渐变色圆形头像 + 悬停下拉菜单
+- 响应式：Bootstrap 5 Grid 适配移动端
+- 匿名设计：社区支持无/部分/完全三级匿名
+
+
+五、数据库配置
+================================================================================
+
+引擎            django.db.backends.mysql
+数据库名        mental_health_db
+字符集          utf8mb4
+用户模型        accounts.CustomUser
+默认主键        BigAutoField
+
+
+六、关键设计要点
+================================================================================
+
+1. 双 AI 引擎：DeepSeek 负责语言理解与生成，DeepFace 负责视觉情绪识别
+2. ASGI 双协议：HTTP 走 Django 视图，WebSocket 走 Channels（咨询室实时通信）
+3. 模块化解耦：11 个 Django App，各司其职，通过 AUTH_USER_MODEL 统一用户入口
+4. 三层匿名：用户可选择无匿名/部分匿名/完全匿名参与社区
+5. 情绪全链路追踪：从评估 → 聊天 → 日记 → 相机，所有情绪数据统一存在 EmotionRecord
+6. 家庭账户：支持家庭成员关联，便于家长/监护人关注学生心理状态

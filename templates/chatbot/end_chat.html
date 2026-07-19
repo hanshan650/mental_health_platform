@@ -1,0 +1,188 @@
+<!-- templates/chatbot/end_chat.html -->
+{% extends 'base.html' %}
+{% load static %}
+
+{% block title %}结束对话 - 情绪树洞{% endblock %}
+
+{% block extra_css %}
+<style>
+.end-chat-container {
+    max-width: 500px;
+    margin: 3rem auto;
+}
+
+.end-chat-card {
+    border: none;
+    border-radius: 20px;
+    box-shadow: 0 5px 20px rgba(0,0,0,0.1);
+    overflow: hidden;
+    text-align: center;
+}
+
+.end-chat-card .card-header {
+    background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+    color: white;
+    padding: 30px 20px;
+    border: none;
+}
+
+.end-chat-card .card-header i {
+    font-size: 4rem;
+    margin-bottom: 15px;
+}
+
+.end-chat-card .card-header h3 {
+    margin: 0;
+    font-size: 2rem;
+    font-weight: 600;
+}
+
+.end-chat-card .card-body {
+    padding: 30px;
+    background: white;
+}
+
+.message-box {
+    background: linear-gradient(135deg, #f5f7fa 0%, #e9ecef 100%);
+    border-radius: 15px;
+    padding: 20px;
+    margin-bottom: 25px;
+}
+
+.message-box p {
+    margin: 0;
+    color: #495057;
+    font-size: 1.1rem;
+    line-height: 1.6;
+}
+
+.session-info {
+    background: #f8f9fa;
+    border-radius: 12px;
+    padding: 15px;
+    margin-bottom: 25px;
+    text-align: left;
+}
+
+.session-info-item {
+    display: flex;
+    justify-content: space-between;
+    padding: 8px 0;
+    border-bottom: 1px solid #dee2e6;
+}
+
+.session-info-item:last-child {
+    border-bottom: none;
+}
+
+.session-info-item .label {
+    color: #666;
+    font-weight: 500;
+}
+
+.session-info-item .value {
+    color: #333;
+    font-weight: 600;
+}
+
+.form-actions {
+    display: flex;
+    gap: 15px;
+    margin-top: 20px;
+}
+
+.btn-primary {
+    background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+    border: none;
+    border-radius: 25px;
+    padding: 12px 30px;
+    font-weight: 600;
+    font-size: 1rem;
+    transition: all 0.3s ease;
+    flex: 1;
+    color: white;
+    text-decoration: none;
+    cursor: pointer;
+    border: none;
+}
+
+.btn-primary:hover {
+    transform: translateY(-2px);
+    box-shadow: 0 10px 20px rgba(102, 126, 234, 0.3);
+}
+
+.btn-secondary {
+    background: #f8f9fa;
+    border: 1px solid #e0e0e0;
+    border-radius: 25px;
+    padding: 12px 30px;
+    font-weight: 500;
+    font-size: 1rem;
+    transition: all 0.3s ease;
+    flex: 1;
+    color: #667eea;
+    text-decoration: none;
+    text-align: center;
+}
+
+.btn-secondary:hover {
+    background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+    color: white;
+    border-color: transparent;
+    transform: translateY(-2px);
+}
+
+@media (max-width: 768px) {
+    .end-chat-container {
+        margin: 1rem;
+    }
+    
+    .form-actions {
+        flex-direction: column;
+    }
+}
+</style>
+{% endblock %}
+
+{% block content %}
+<div class="end-chat-container">
+    <div class="end-chat-card">
+        <div class="card-header">
+            <i class="fas fa-tree"></i>
+            <h3>结束对话</h3>
+        </div>
+        <div class="card-body">
+            <div class="message-box">
+                <p>感谢你愿意和我分享你的心情。<br>记住，树洞永远在这里等你。</p>
+            </div>
+
+            <div class="session-info">
+                <div class="session-info-item">
+                    <span class="label">对话主题</span>
+                    <span class="value">{{ session.title }}</span>
+                </div>
+                <div class="session-info-item">
+                    <span class="label">开始时间</span>
+                    <span class="value">{{ session.created_at|date:"Y-m-d H:i" }}</span>
+                </div>
+                <div class="session-info-item">
+                    <span class="label">消息数量</span>
+                    <span class="value">{{ session.message_count }} 条</span>
+                </div>
+            </div>
+
+            <form method="post">
+                {% csrf_token %}
+                <div class="form-actions">
+                    <button type="submit" class="btn-primary">
+                        <i class="fas fa-check-circle me-2"></i>确认结束
+                    </button>
+                    <a href="{% url 'chatbot:chat_room' session.id %}" class="btn-secondary">
+                        <i class="fas fa-arrow-left me-2"></i>返回对话
+                    </a>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>
+{% endblock %}

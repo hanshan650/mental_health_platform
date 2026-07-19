@@ -1,0 +1,259 @@
+{% extends "base.html" %}
+{% load static %}
+
+{% block title %}我的资料{% endblock %}
+
+{% block extra_css %}
+<style>
+.profile-container {
+    max-width: 600px;
+    margin: 2rem auto;
+}
+
+.profile-card {
+    border: none;
+    border-radius: 15px;
+    box-shadow: 0 5px 20px rgba(0,0,0,0.1);
+    overflow: hidden;
+}
+
+.profile-card .card-header {
+    background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+    color: white;
+    border-radius: 15px 15px 0 0;
+    padding: 20px 25px;
+    border: none;
+}
+
+.profile-card .card-header h2 {
+    margin: 0;
+    font-size: 1.8rem;
+    font-weight: 600;
+}
+
+.profile-card .card-header i {
+    margin-right: 10px;
+}
+
+.profile-card .card-body {
+    padding: 30px;
+    background: white;
+}
+
+.form-group {
+    margin-bottom: 25px;
+}
+
+.form-group label {
+    display: block;
+    margin-bottom: 8px;
+    font-weight: 600;
+    color: #495057;
+    font-size: 0.95rem;
+}
+
+.form-group label i {
+    color: #667eea;
+    margin-right: 6px;
+    width: 18px;
+}
+
+.form-control {
+    border: 2px solid #e0e0e0;
+    border-radius: 10px;
+    padding: 12px 15px;
+    font-size: 1rem;
+    transition: all 0.3s ease;
+    background-color: #f8f9fa;
+}
+
+.form-control:focus {
+    border-color: #667eea;
+    box-shadow: 0 0 0 0.2rem rgba(102, 126, 234, 0.25);
+    background-color: white;
+    outline: none;
+}
+
+.form-control:hover {
+    border-color: #b3b3b3;
+}
+
+select.form-control {
+    cursor: pointer;
+    appearance: none;
+    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='16' viewBox='0 0 24 24' fill='none' stroke='%23666' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpolyline points='6 9 12 15 18 9'%3E%3C/polyline%3E%3C/svg%3E");
+    background-repeat: no-repeat;
+    background-position: right 15px center;
+    background-size: 16px;
+}
+
+.form-actions {
+    display: flex;
+    align-items: center;
+    gap: 15px;
+    margin-top: 30px;
+}
+
+.btn-primary {
+    background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+    border: none;
+    border-radius: 25px;
+    padding: 12px 30px;
+    font-weight: 600;
+    font-size: 1rem;
+    transition: all 0.3s ease;
+    flex: 1;
+}
+
+.btn-primary:hover {
+    transform: translateY(-2px);
+    box-shadow: 0 10px 20px rgba(102, 126, 234, 0.3);
+}
+
+.btn-link {
+    color: #667eea;
+    text-decoration: none;
+    font-weight: 500;
+    padding: 12px 20px;
+    border-radius: 25px;
+    transition: all 0.3s ease;
+    background: #f8f9fa;
+    border: 1px solid #e0e0e0;
+    text-align: center;
+    white-space: nowrap;
+}
+
+.btn-link:hover {
+    background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+    color: white;
+    border-color: transparent;
+    transform: translateY(-2px);
+    text-decoration: none;
+}
+
+/* 当前信息展示 */
+.current-info {
+    background: linear-gradient(135deg, #f5f7fa 0%, #e9ecef 100%);
+    border-radius: 12px;
+    padding: 15px 20px;
+    margin-bottom: 25px;
+    display: flex;
+    align-items: center;
+    gap: 15px;
+}
+
+.current-info i {
+    font-size: 2rem;
+    color: #667eea;
+}
+
+.current-info-text {
+    flex: 1;
+}
+
+.current-info-text p {
+    margin: 0;
+    color: #666;
+    font-size: 0.9rem;
+}
+
+.current-info-text h4 {
+    margin: 5px 0 0;
+    color: #333;
+    font-size: 1.2rem;
+    font-weight: 600;
+}
+
+/* 提示信息 */
+.form-text {
+    color: #999;
+    font-size: 0.85rem;
+    margin-top: 5px;
+}
+
+/* 响应式调整 */
+@media (max-width: 768px) {
+    .profile-container {
+        margin: 1rem;
+    }
+    
+    .profile-card .card-body {
+        padding: 20px;
+    }
+    
+    .form-actions {
+        flex-direction: column;
+    }
+    
+    .btn-primary, .btn-link {
+        width: 100%;
+    }
+}
+</style>
+{% endblock %}
+
+{% block content %}
+<div class="profile-container">
+    <div class="profile-card">
+        <div class="card-header">
+            <h2>
+                <i class="fas fa-user-circle"></i>个人资料
+            </h2>
+        </div>
+        <div class="card-body">
+            <!-- 当前信息展示 -->
+            <div class="current-info">
+                <i class="fas fa-info-circle"></i>
+                <div class="current-info-text">
+                    <p>当前登录账号</p>
+                    <h4>{{ request.user.username }} · {{ request.user.email }}</h4>
+                </div>
+            </div>
+
+            <form method="post">
+                {% csrf_token %}
+                
+                <div class="form-group">
+                    <label>
+                        <i class="fas fa-calendar-alt"></i>年龄
+                    </label>
+                    <input type="number" name="age" value="{{ request.user.age }}" class="form-control" placeholder="请输入年龄">
+                    <small class="form-text">填写年龄有助于我们提供更精准的建议</small>
+                </div>
+
+                <div class="form-group">
+                    <label>
+                        <i class="fas fa-venus-mars"></i>性别
+                    </label>
+                    <select name="gender" class="form-control">
+                        <option value="male" {% if user.gender == "male" %}selected{% endif %}>男</option>
+                        <option value="female" {% if user.gender == "female" %}selected{% endif %}>女</option>
+                        <option value="other" {% if user.gender == "other" %}selected{% endif %}>其他</option>
+                    </select>
+                </div>
+
+                <div class="form-group">
+                    <label>
+                        <i class="fas fa-user-secret"></i>匿名程度
+                    </label>
+                    <select name="anonymous_level" class="form-control">
+                        <option value="none" {% if user.anonymous_level == "none" %}selected{% endif %}>无 - 完全公开</option>
+                        <option value="partial" {% if user.anonymous_level == "partial" %}selected{% endif %}>部分匿名 - 隐藏部分信息</option>
+                        <option value="full" {% if user.anonymous_level == "full" %}selected{% endif %}>完全匿名 - 仅自己可见</option>
+                    </select>
+                    <small class="form-text">在社区发帖时可以选择是否匿名</small>
+                </div>
+
+                <div class="form-actions">
+                    <button type="submit" class="btn btn-primary">
+                        <i class="fas fa-save me-2"></i>保存修改
+                    </button>
+                    <a href="{% url 'accounts:change_password' %}" class="btn-link">
+                        <i class="fas fa-key me-2"></i>修改密码
+                    </a>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>
+{% endblock %}

@@ -1,0 +1,1004 @@
+{% extends 'base.html' %}
+{% load static %}
+
+{% block title %}咨询室 - {{ room.counselor.username }}{% endblock %}
+
+{% block extra_css %}
+<style>
+/* 与辅导员端类似的样式，但角色互换 */
+.consultation-room {
+    position: fixed;
+    top: 0;
+    left: 0;
+    right: 0;
+    bottom: 0;
+    background: #1a1a2e;
+    display: flex;
+    z-index: 1000;
+}
+
+.video-panel {
+    flex: 2;
+    display: flex;
+    flex-direction: column;
+    padding: 20px;
+    gap: 20px;
+}
+
+.counselor-video {
+    flex: 3;
+    background: #0f0f1a;
+    border-radius: 20px;
+    overflow: hidden;
+    position: relative;
+}
+
+.counselor-video video {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+}
+
+.student-self-video {
+    flex: 1;
+    background: #0f0f1a;
+    border-radius: 20px;
+    overflow: hidden;
+    position: relative;
+}
+
+.student-self-video video {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+}
+
+.video-label {
+    position: absolute;
+    bottom: 15px;
+    left: 15px;
+    background: rgba(0,0,0,0.6);
+    color: white;
+    padding: 5px 12px;
+    border-radius: 20px;
+    font-size: 0.85rem;
+}
+
+.connection-status {
+    position: absolute;
+    top: 15px;
+    right: 15px;
+    background: rgba(0,0,0,0.6);
+    color: #ffc107;
+    padding: 5px 10px;
+    border-radius: 20px;
+    font-size: 0.75rem;
+    z-index: 5;
+}
+
+.connection-status.is-hidden {
+    display: none;
+}
+
+.chat-panel {
+    width: 380px;
+    background: white;
+    display: flex;
+    flex-direction: column;
+}
+
+.chat-header {
+    padding: 20px;
+    background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+    color: white;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+}
+
+.end-btn {
+    background: rgba(255,255,255,0.2);
+    border: none;
+    color: white;
+    padding: 6px 12px;
+    border-radius: 20px;
+    cursor: pointer;
+}
+
+.end-btn:hover {
+    background: #dc3545;
+}
+
+.messages-area {
+    flex: 1;
+    overflow-y: auto;
+    padding: 20px;
+    display: flex;
+    flex-direction: column;
+    gap: 15px;
+}
+
+.message {
+    display: flex;
+    flex-direction: column;
+    max-width: 85%;
+}
+
+.message-student {
+    align-items: flex-start;
+}
+
+.message-counselor {
+    align-items: flex-end;
+    margin-left: auto;
+}
+
+.message-bubble {
+    padding: 10px 15px;
+    border-radius: 18px;
+    font-size: 0.9rem;
+}
+
+.message-student .message-bubble {
+    background: #f0f0f0;
+    color: #333;
+    border-bottom-left-radius: 4px;
+}
+
+.message-counselor .message-bubble {
+    background: linear-gradient(135deg, #667eea, #764ba2);
+    color: white;
+    border-bottom-right-radius: 4px;
+}
+
+.message-time {
+    font-size: 0.7rem;
+    color: #999;
+    margin-top: 5px;
+}
+
+.chat-input-area {
+    padding: 20px;
+    border-top: 1px solid #eee;
+    display: flex;
+    gap: 10px;
+}
+
+.chat-input-area input {
+    flex: 1;
+    border: 2px solid #e0e0e0;
+    border-radius: 25px;
+    padding: 12px 18px;
+    outline: none;
+}
+
+.chat-input-area input:focus {
+    border-color: #667eea;
+}
+
+.send-btn {
+    width: 45px;
+    height: 45px;
+    border-radius: 50%;
+    background: linear-gradient(135deg, #667eea, #764ba2);
+    border: none;
+    color: white;
+    cursor: pointer;
+}
+
+.camera-controls {
+    position: absolute;
+    bottom: 20px;
+    left: 20px;
+    display: flex;
+    gap: 10px;
+    z-index: 10;
+}
+
+.cam-btn {
+    background: rgba(0,0,0,0.6);
+    border: none;
+    color: white;
+    width: 40px;
+    height: 40px;
+    border-radius: 50%;
+    cursor: pointer;
+}
+</style>
+{% endblock %}
+
+{% block content %}
+<div class="consultation-room">
+    <div class="video-panel">
+        <div class="counselor-video">
+            <video id="counselorVideo" autoplay playsinline></video>
+            <div class="video-label">
+                <i class="fas fa-chalkboard-teacher me-1"></i>{{ room.counselor.username }}
+            </div>
+            <div class="connection-status" id="connectionStatus">
+                <i class="fas fa-spinner fa-spin"></i> 连接中...
+            </div>
+        </div>
+        <div class="student-self-video">
+            <video id="selfVideo" autoplay playsinline muted></video>
+            <div class="video-label">
+                <i class="fas fa-user me-1"></i>我（学生）
+            </div>
+        </div>
+    </div>
+
+    <div class="chat-panel">
+        <div class="chat-header">
+            <h4><i class="fas fa-comment-dots me-2"></i>在线咨询</h4>
+            <button class="end-btn" onclick="endConsultation()">
+                <i class="fas fa-phone-slash me-1"></i>结束
+            </button>
+        </div>
+
+        <div class="messages-area" id="messagesArea">
+            {% for msg in messages %}
+            <div class="message message-{% if msg.sender == user %}student{% else %}counselor{% endif %}">
+                <div class="message-bubble">{{ msg.content }}</div>
+                <div class="message-time">{{ msg.created_at|date:"H:i" }}</div>
+            </div>
+            {% endfor %}
+        </div>
+
+        <div class="chat-input-area">
+            <input type="text" id="messageInput" placeholder="输入消息..." autocomplete="off">
+            <button class="send-btn" onclick="sendMessage()">
+                <i class="fas fa-paper-plane"></i>
+            </button>
+        </div>
+    </div>
+
+    <div class="camera-controls">
+        <button class="cam-btn" onclick="toggleCamera()" title="开关摄像头">
+            <i class="fas fa-video"></i>
+        </button>
+        <button class="cam-btn" onclick="toggleMicrophone()" title="开关麦克风">
+            <i class="fas fa-microphone-slash"></i>
+        </button>
+    </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+<script>
+    let localStream;
+    let peerConnection;
+    let ws;
+    
+    let isInitiator = false;
+    let hasRemote = false;
+    let iceQueue = [];
+    let pendingOffer = false;
+    let pendingRemoteOffer = null;
+    let cameraOn = true;
+    let microphoneOn = false;
+    let emotionUploadInterval = null;
+
+    const roomCode = "{{ room.room_code }}";
+
+    const role = "student";
+    
+    // ✅ 自动 ws / wss
+    const wsScheme = window.location.protocol === "https:" ? "wss" : "ws";
+    const wsUrl = `${wsScheme}://${window.location.host}/ws/counseling/${roomCode}/`;
+    
+    const selfVideo = document.getElementById("selfVideo");
+    const remoteVideo = document.getElementById("counselorVideo");
+    const messagesArea = document.getElementById("messagesArea");
+    const messageInput = document.getElementById("messageInput");
+    
+    const config = {
+        iceServers: [
+            { urls: "stun:stun.l.google.com:19302" },
+            { urls: "stun:stun1.l.google.com:19302" },
+            { urls: "stun:stun2.l.google.com:19302" }
+        ]
+    };
+
+    function iceCandidateToDict(c) {
+        if (!c) return null;
+        if (typeof c.toJSON === "function") return c.toJSON();
+        return {
+            candidate: c.candidate,
+            sdpMid: c.sdpMid,
+            sdpMLineIndex: c.sdpMLineIndex
+        };
+    }
+
+    function setConnectionStatus(html, options) {
+        const el = document.getElementById("connectionStatus");
+        if (!el) return;
+        el.classList.remove("is-hidden");
+        el.innerHTML = html;
+        if (options && options.hide) el.classList.add("is-hidden");
+    }
+    
+    function connectWS() {
+        ws = new WebSocket(wsUrl);
+    
+        ws.onopen = () => {
+            console.log("✅ WebSocket连接成功");
+            setConnectionStatus('<i class="fas fa-circle" style="color: #28a745;"></i> 信令已连接');
+        };
+
+        ws.onclose = () => {
+            setConnectionStatus('<i class="fas fa-circle" style="color: #dc3545;"></i> 信令已断开');
+        };
+
+        ws.onerror = () => {
+            setConnectionStatus('<i class="fas fa-circle" style="color: #dc3545;"></i> 信令错误');
+        };
+    
+        ws.onmessage = async (e) => {
+            const data = JSON.parse(e.data);
+            console.log("📩 收到:", data);
+    
+            switch (data.type) {
+                case "user_join":
+                    if (!isInitiator) {
+                        isInitiator = true;
+                        if (peerConnection) {
+                            await createOffer();
+                        } else {
+                            pendingOffer = true;
+                        }
+                    }
+                    break;
+    
+                case "offer":
+                    await handleOffer(data);
+                    break;
+    
+                case "answer":
+                    await handleAnswer(data);
+                    break;
+    
+                case "candidate":
+                    await handleCandidate(data);
+                    break;
+
+                case "message":
+                    if (data.content) {
+                        addMessageToChat(data.content, false, data.timestamp);
+                    }
+                    break;
+            }
+        };
+    }
+    
+    function applyMicrophoneState() {
+        if (!localStream) return;
+        const audioTrack = localStream.getAudioTracks()[0];
+        if (audioTrack) audioTrack.enabled = microphoneOn;
+        const btn = document.querySelector(".camera-controls .cam-btn:last-child i");
+        if (btn) btn.className = microphoneOn ? "fas fa-microphone" : "fas fa-microphone-slash";
+    }
+
+    async function initMedia() {
+        try {
+            localStream = await navigator.mediaDevices.getUserMedia({ video: true, audio: true });
+            selfVideo.srcObject = localStream;
+            applyMicrophoneState();
+            await initPeer();
+            startEmotionFrameUpload();
+        } catch (err) {
+            console.error("摄像头/麦克风:", err);
+            setConnectionStatus('<i class="fas fa-circle" style="color: #dc3545;"></i> 无法访问摄像头');
+        }
+    }
+
+    function stopEmotionFrameUpload() {
+        if (emotionUploadInterval) {
+            clearInterval(emotionUploadInterval);
+            emotionUploadInterval = null;
+        }
+    }
+
+    /** 周期性截取本地摄像头画面，供辅导员端 AI 情绪分析 */
+    function startEmotionFrameUpload() {
+        stopEmotionFrameUpload();
+        const canvas = document.createElement("canvas");
+        const ctx = canvas.getContext("2d");
+        const intervalMs = 6500;
+
+        async function uploadFrame() {
+            const v = selfVideo;
+            if (!v || v.readyState < 2 || !v.videoWidth) return;
+            const maxW = 480;
+            const scale = Math.min(1, maxW / v.videoWidth);
+            canvas.width = Math.floor(v.videoWidth * scale);
+            canvas.height = Math.floor(v.videoHeight * scale);
+            ctx.drawImage(v, 0, 0, canvas.width, canvas.height);
+            const frame = canvas.toDataURL("image/jpeg", 0.72);
+            try {
+                await fetch("/counseling/api/analyze-emotion/" + roomCode + "/", {
+                    method: "POST",
+                    headers: {
+                        "X-CSRFToken": "{{ csrf_token }}",
+                        "Content-Type": "application/json"
+                    },
+                    body: JSON.stringify({ frame: frame })
+                });
+            } catch (e) {
+                console.warn("情绪帧上传:", e);
+            }
+        }
+
+        uploadFrame();
+        emotionUploadInterval = setInterval(uploadFrame, intervalMs);
+    }
+    
+    async function initPeer() {
+        peerConnection = new RTCPeerConnection(config);
+    
+        localStream.getTracks().forEach(track => {
+            peerConnection.addTrack(track, localStream);
+        });
+    
+        peerConnection.ontrack = (e) => {
+            console.log("🎥 收到远程视频");
+            const stream = e.streams[0];
+            if (remoteVideo && stream) {
+                remoteVideo.srcObject = stream;
+                remoteVideo.play().catch(err => console.warn("远程画面播放:", err));
+                const showRemoteOk = () => setConnectionStatus('<i class="fas fa-circle" style="color: #28a745;"></i> 视频已接通', { hide: true });
+                remoteVideo.onloadedmetadata = showRemoteOk;
+                stream.getVideoTracks().forEach(t => { t.onunmute = showRemoteOk; });
+            }
+        };
+
+        peerConnection.onconnectionstatechange = () => {
+            const s = peerConnection.connectionState;
+            console.log("PeerConnection:", s);
+            if (s === "connected") {
+                setConnectionStatus('<i class="fas fa-circle" style="color: #28a745;"></i> 视频已连接', { hide: true });
+            } else if (s === "connecting") {
+                setConnectionStatus('<i class="fas fa-spinner fa-spin"></i> 建立视频中...');
+            } else if (s === "failed") {
+                setConnectionStatus('<i class="fas fa-circle" style="color: #dc3545;"></i> 视频连接失败');
+            } else if (s === "disconnected") {
+                setConnectionStatus('<i class="fas fa-circle" style="color: #ffc107;"></i> 视频已中断');
+            }
+        };
+    
+        peerConnection.onicecandidate = (e) => {
+            if (e.candidate && ws && ws.readyState === WebSocket.OPEN) {
+                ws.send(JSON.stringify({
+                    type: "candidate",
+                    candidate: iceCandidateToDict(e.candidate)
+                }));
+            }
+        };
+
+        if (pendingOffer && isInitiator) {
+            pendingOffer = false;
+            await createOffer();
+        }
+        if (pendingRemoteOffer) {
+            const d = pendingRemoteOffer;
+            pendingRemoteOffer = null;
+            await handleOffer(d);
+        }
+    }
+    
+    async function createOffer() {
+        if (!peerConnection) return;
+        console.log("🚀 创建 Offer");
+    
+        const offer = await peerConnection.createOffer();
+        await peerConnection.setLocalDescription(offer);
+    
+        if (ws && ws.readyState === WebSocket.OPEN) {
+            ws.send(JSON.stringify({
+                type: "offer",
+                offer: offer
+            }));
+        }
+    }
+    
+    async function handleOffer(data) {
+        console.log("📥 收到 Offer");
+        if (!peerConnection) {
+            pendingRemoteOffer = data;
+            return;
+        }
+    
+        await peerConnection.setRemoteDescription(new RTCSessionDescription(data.offer));
+    
+        const answer = await peerConnection.createAnswer();
+        await peerConnection.setLocalDescription(answer);
+    
+        if (ws && ws.readyState === WebSocket.OPEN) {
+            ws.send(JSON.stringify({
+                type: "answer",
+                answer: answer
+            }));
+        }
+    
+        hasRemote = true;
+        await flushIce();
+    }
+    
+    async function handleAnswer(data) {
+        console.log("📥 收到 Answer");
+        if (!peerConnection) return;
+
+        await peerConnection.setRemoteDescription(new RTCSessionDescription(data.answer));
+    
+        hasRemote = true;
+        await flushIce();
+    }
+    
+    async function handleCandidate(data) {
+        if (!peerConnection || !data.candidate) return;
+        if (hasRemote) {
+            try {
+                await peerConnection.addIceCandidate(new RTCIceCandidate(data.candidate));
+            } catch (err) {
+                console.warn("ICE candidate:", err);
+            }
+        } else {
+            iceQueue.push(data.candidate);
+        }
+    }
+    
+    async function flushIce() {
+        const queued = iceQueue.splice(0, iceQueue.length);
+        for (const c of queued) {
+            try {
+                await peerConnection.addIceCandidate(new RTCIceCandidate(c));
+            } catch (err) {
+                console.warn("flush ICE:", err);
+            }
+        }
+    }
+
+    function escapeHtml(text) {
+        const div = document.createElement("div");
+        div.textContent = text;
+        return div.innerHTML;
+    }
+
+    function addMessageToChat(content, isMe, time) {
+        if (!messagesArea) return;
+        const messageDiv = document.createElement("div");
+        messageDiv.className = "message message-" + (isMe ? "student" : "counselor");
+        messageDiv.innerHTML =
+            '<div class="message-bubble">' + escapeHtml(content) + "</div>" +
+            '<div class="message-time">' + (time || new Date().toLocaleTimeString().slice(0, 5)) + "</div>";
+        messagesArea.appendChild(messageDiv);
+        messagesArea.scrollTop = messagesArea.scrollHeight;
+    }
+
+    function sendMessage() {
+        if (!messageInput) return;
+        const content = messageInput.value.trim();
+        if (!content) return;
+        if (!ws || ws.readyState !== WebSocket.OPEN) return;
+        ws.send(JSON.stringify({ type: "message", content: content }));
+        addMessageToChat(content, true, null);
+        messageInput.value = "";
+    }
+
+    function toggleCamera() {
+        if (!localStream) return;
+        const videoTrack = localStream.getVideoTracks()[0];
+        if (!videoTrack) return;
+        cameraOn = !cameraOn;
+        videoTrack.enabled = cameraOn;
+        const btn = document.querySelector(".camera-controls .cam-btn:first-child i");
+        if (btn) btn.className = cameraOn ? "fas fa-video" : "fas fa-video-slash";
+    }
+
+    function toggleMicrophone() {
+        if (!localStream) return;
+        const audioTrack = localStream.getAudioTracks()[0];
+        if (!audioTrack) return;
+        microphoneOn = !microphoneOn;
+        audioTrack.enabled = microphoneOn;
+        const btn = document.querySelector(".camera-controls .cam-btn:last-child i");
+        if (btn) btn.className = microphoneOn ? "fas fa-microphone" : "fas fa-microphone-slash";
+    }
+
+    async function endConsultation() {
+        if (!confirm("确定要结束本次咨询吗？")) return;
+        const endBtn = document.querySelector(".end-btn");
+        if (!endBtn) return;
+        const originalText = endBtn.innerHTML;
+        endBtn.innerHTML = '<i class="fas fa-spinner fa-spin"></i> 结束中...';
+        endBtn.disabled = true;
+
+        try {
+            const response = await fetch("/counseling/api/end-room/" + roomCode + "/", {
+                method: "POST",
+                headers: {
+                    "X-CSRFToken": "{{ csrf_token }}",
+                    "Content-Type": "application/json"
+                }
+            });
+            const data = await response.json();
+            if (data.success) {
+                if (peerConnection) peerConnection.close();
+                if (localStream) localStream.getTracks().forEach(track => track.stop());
+                if (ws) ws.close();
+                stopEmotionFrameUpload();
+                window.location.href = "{% url 'counseling:student_dashboard' %}";
+            } else {
+                alert(data.error || "结束咨询失败");
+                endBtn.innerHTML = originalText;
+                endBtn.disabled = false;
+            }
+        } catch (err) {
+            console.error("结束咨询失败:", err);
+            alert("结束咨询失败");
+            endBtn.innerHTML = originalText;
+            endBtn.disabled = false;
+        }
+    }
+
+    if (messageInput) {
+        messageInput.addEventListener("keypress", function (e) {
+            if (e.key === "Enter") sendMessage();
+        });
+    }
+
+    window.addEventListener("beforeunload", function () {
+        if (peerConnection) peerConnection.close();
+        if (localStream) localStream.getTracks().forEach(track => track.stop());
+        if (ws) ws.close();
+        stopEmotionFrameUpload();
+    });
+    
+    // 启动
+    connectWS();
+    initMedia();
+</script>
+{% comment %} <script>
+// ==================== 配置 ====================
+const configuration = {
+    iceServers: [
+        { urls: 'stun:stun.l.google.com:19302' },
+        { urls: 'stun:stun1.l.google.com:19302' }
+    ]
+};
+
+// ==================== 变量 ====================
+let ws = null;
+let localStream = null;
+let peerConnection = null;
+let cameraOn = true;
+let microphoneOn = true;
+let isInitiator = false;  // 学生端不是发起者
+let emotionChart = null;
+let offerSent = false;
+let peerJoined = false;  // 对方是否已加入
+
+const roomCode = '{{ room.room_code }}';
+const wsUrl = `ws://${window.location.host}/ws/counseling/${roomCode}/`;
+
+const counselorVideo = document.getElementById('counselorVideo');
+const selfVideo = document.getElementById('selfVideo');
+const messagesArea = document.getElementById('messagesArea');
+const messageInput = document.getElementById('messageInput');
+
+// ==================== WebSocket 连接 ====================
+function connectWebSocket() {
+    if (ws) ws.close();
+    
+    ws = new WebSocket(wsUrl);
+
+    ws.onopen = function() {
+        console.log('WebSocket连接成功');
+        document.getElementById('connectionStatus').innerHTML = '<i class="fas fa-circle" style="color: #28a745;"></i> 已连接';
+    };
+
+    ws.onmessage = function(event) {
+        const data = JSON.parse(event.data);
+        handleSignaling(data);
+    };
+
+    ws.onclose = function() {
+        console.log('WebSocket断开');
+        document.getElementById('connectionStatus').innerHTML = '<i class="fas fa-circle" style="color: #dc3545;"></i> 已断开';
+    };
+}
+
+// ==================== 信令处理 ====================
+function handleSignaling(data) {
+    console.log('学生端收到消息:', data.type);
+    
+    switch(data.type) {
+        case 'offer':
+            handleOffer(data);
+            break;
+        case 'answer':
+            handleAnswer(data);
+            break;
+        case 'ice_candidate':
+            handleIceCandidate(data);
+            break;
+        case 'message':
+            addMessageToChat(data.message, data.username === '{{ user.username }}', data.timestamp);
+            break;
+        case 'user_join':
+            addSystemMessage(`${data.username} 加入了咨询室`);
+            peerJoined = true;
+            console.log('辅导员已加入，peerJoined:', peerJoined);
+            break;
+        case 'user_leave':
+            addSystemMessage(`${data.username} 离开了咨询室`);
+            if (peerConnection) {
+                peerConnection.close();
+                peerConnection = null;
+            }
+            offerSent = false;
+            peerJoined = false;
+            break;
+        case 'room_ended':
+            addSystemMessage('咨询已结束，即将返回首页...');
+            setTimeout(() => {
+                window.location.href = '/counseling/counselor/';
+            }, 2000);
+            break;
+    }
+}
+
+// ==================== WebRTC ====================
+async function initPeerConnection() {
+    peerConnection = new RTCPeerConnection({
+        iceServers: [
+            { urls: 'stun:stun.l.google.com:19302' },
+            { urls: 'stun:stun1.l.google.com:19302' },
+            { urls: 'stun:stun2.l.google.com:19302' },
+            { urls: 'stun:stun3.l.google.com:19302' },
+            { urls: 'stun:stun4.l.google.com:19302' }
+        ],
+        iceCandidatePoolSize: 10,
+        sdpSemantics: 'unified-plan'
+    });
+    console.log('PeerConnection 已创建');
+
+    if (localStream) {
+        localStream.getTracks().forEach(track => {
+            peerConnection.addTrack(track, localStream);
+            console.log('添加 track:', track.kind);
+        });
+    }
+
+    peerConnection.ontrack = (event) => {
+        console.log('收到远程视频流');
+        if (counselorVideo && event.streams[0]) {
+            counselorVideo.srcObject = event.streams[0];
+            counselorVideo.play().catch(e => console.log('播放失败:', e));
+        }
+    };
+
+    peerConnection.onicecandidate = (event) => {
+        if (event.candidate) {
+            console.log('ICE候选类型:', event.candidate.type);
+            if (ws && ws.readyState === 1) {
+                ws.send(JSON.stringify({
+                    type: 'ice_candidate',
+                    candidate: event.candidate
+                }));
+            }
+        } else {
+            console.log('ICE候选收集完成');
+        }
+    };
+
+    peerConnection.oniceconnectionstatechange = () => {
+        console.log('ICE连接状态:', peerConnection.iceConnectionState);
+        if (peerConnection.iceConnectionState === 'connected') {
+            console.log('ICE连接成功');
+        }
+    };
+
+    peerConnection.onconnectionstatechange = () => {
+        console.log('连接状态:', peerConnection.connectionState);
+        const statusEl = document.getElementById('connectionStatus');
+        if (statusEl) {
+            if (peerConnection.connectionState === 'connected') {
+                statusEl.innerHTML = '<i class="fas fa-circle" style="color: #28a745;"></i> 视频已连接';
+            } else if (peerConnection.connectionState === 'connecting') {
+                statusEl.innerHTML = '<i class="fas fa-spinner fa-spin"></i> 连接中...';
+            } else if (peerConnection.connectionState === 'failed') {
+                statusEl.innerHTML = '<i class="fas fa-circle" style="color: #dc3545;"></i> 连接失败';
+            }
+        }
+    };
+}
+
+async function handleOffer(data) {
+    console.log('收到 Offer，开始处理');
+    if (!peerConnection) {
+        await initPeerConnection();
+    }
+
+    try {
+        await peerConnection.setRemoteDescription(new RTCSessionDescription(data.offer));
+        console.log('远程 Offer 设置成功');
+        
+        const answer = await peerConnection.createAnswer();
+        await peerConnection.setLocalDescription(answer);
+        
+        ws.send(JSON.stringify({
+            type: 'answer',
+            answer: { type: answer.type, sdp: answer.sdp }
+        }));
+        console.log('Answer 已发送');
+    } catch (error) {
+        console.error('处理 Offer 失败:', error);
+    }
+}
+
+async function handleAnswer(data) {
+    console.log('收到 Answer, 当前状态:', peerConnection?.signalingState);
+    
+    if (peerConnection && peerConnection.signalingState === 'have-local-offer') {
+        try {
+            await peerConnection.setRemoteDescription(new RTCSessionDescription(data.answer));
+            console.log('✅ 远程 Answer 设置成功');
+        } catch (error) {
+            console.error('❌ 设置远程 Answer 失败:', error);
+        }
+    } else {
+        console.log('忽略 Answer，当前状态:', peerConnection?.signalingState);
+    }
+}
+
+async function handleIceCandidate(data) {
+    if (peerConnection && peerConnection.remoteDescription) {
+        try {
+            await peerConnection.addIceCandidate(new RTCIceCandidate(data.candidate));
+            console.log('✅ ICE Candidate 添加成功');
+        } catch (error) {
+            console.error('ICE Candidate 添加失败:', error);
+        }
+    } else {
+        console.log('忽略 ICE Candidate，远程描述未就绪');
+    }
+}
+
+// ==================== 摄像头 ====================
+async function initCamera() {
+    try {
+        localStream = await navigator.mediaDevices.getUserMedia({ video: true, audio: true });
+        selfVideo.srcObject = localStream;
+        console.log('摄像头已开启');
+        
+        // 初始化 PeerConnection
+        await initPeerConnection();
+        console.log('PeerConnection 已初始化，等待接收 Offer');
+    } catch (error) {
+        console.error('摄像头获取失败:', error);
+        addSystemMessage('无法获取摄像头，将使用文字聊天模式');
+    }
+}
+
+function toggleCamera() {
+    if (localStream) {
+        const videoTrack = localStream.getVideoTracks()[0];
+        if (videoTrack) {
+            cameraOn = !cameraOn;
+            videoTrack.enabled = cameraOn;
+            const btn = document.querySelector('.camera-controls .cam-btn:first-child i');
+            if (btn) btn.className = cameraOn ? 'fas fa-video' : 'fas fa-video-slash';
+        }
+    }
+}
+
+function toggleMicrophone() {
+    if (localStream) {
+        const audioTrack = localStream.getAudioTracks()[0];
+        if (audioTrack) {
+            microphoneOn = !microphoneOn;
+            audioTrack.enabled = microphoneOn;
+            const btn = document.querySelector('.camera-controls .cam-btn:last-child i');
+            if (btn) btn.className = microphoneOn ? 'fas fa-microphone' : 'fas fa-microphone-slash';
+        }
+    }
+}
+
+// ==================== 聊天 ====================
+function sendMessage() {
+    const content = messageInput.value.trim();
+    if (!content) return;
+    ws.send(JSON.stringify({ type: 'message', content: content }));
+    messageInput.value = '';
+}
+
+function addMessageToChat(content, isMe, time) {
+    const messageDiv = document.createElement('div');
+    messageDiv.className = `message message-${isMe ? 'student' : 'counselor'}`;
+    messageDiv.innerHTML = `
+        <div class="message-bubble">${escapeHtml(content)}</div>
+        <div class="message-time">${time || new Date().toLocaleTimeString().slice(0,5)}</div>
+    `;
+    messagesArea.appendChild(messageDiv);
+    messagesArea.scrollTop = messagesArea.scrollHeight;
+}
+
+function addSystemMessage(content) {
+    const messageDiv = document.createElement('div');
+    messageDiv.className = 'message';
+    messageDiv.style.alignItems = 'center';
+    messageDiv.innerHTML = `<div class="message-bubble" style="background: #e9ecef; color: #666;">${content}</div>`;
+    messagesArea.appendChild(messageDiv);
+    messagesArea.scrollTop = messagesArea.scrollHeight;
+}
+
+function escapeHtml(text) {
+    const div = document.createElement('div');
+    div.textContent = text;
+    return div.innerHTML;
+}
+
+// ==================== 结束咨询 ====================
+async function endConsultation() {
+    if (!confirm('确定要结束本次咨询吗？')) return;
+    
+    const endBtn = document.querySelector('.end-btn');
+    const originalText = endBtn.innerHTML;
+    endBtn.innerHTML = '<i class="fas fa-spinner fa-spin"></i> 结束中...';
+    endBtn.disabled = true;
+
+    try {
+        const response = await fetch(`/counseling/api/end-room/${roomCode}/`, {
+            method: 'POST',
+            headers: {
+                'X-CSRFToken': '{{ csrf_token }}',
+                'Content-Type': 'application/json'
+            }
+        });
+        const data = await response.json();
+        if (data.success) {
+            if (peerConnection) peerConnection.close();
+            if (localStream) localStream.getTracks().forEach(track => track.stop());
+            if (ws) ws.close();
+            window.location.href = '/counseling/counselor/';
+        } else {
+            alert('结束咨询失败');
+            endBtn.innerHTML = originalText;
+            endBtn.disabled = false;
+        }
+    } catch (error) {
+        console.error('结束咨询失败:', error);
+        alert('结束咨询失败');
+        endBtn.innerHTML = originalText;
+        endBtn.disabled = false;
+    }
+}
+
+// ==================== 初始化 ====================
+function init() {
+    // 清理
+    if (peerConnection) peerConnection.close();
+    if (localStream) localStream.getTracks().forEach(track => track.stop());
+    if (ws) ws.close();
+    offerSent = false;
+    peerJoined = false;
+
+    connectWebSocket();
+    initCamera();
+
+    messageInput.addEventListener('keypress', function(e) {
+        if (e.key === 'Enter') sendMessage();
+    });
+}
+
+// 页面关闭时清理
+window.addEventListener('beforeunload', function() {
+    if (peerConnection) peerConnection.close();
+    if (localStream) localStream.getTracks().forEach(track => track.stop());
+    if (ws) ws.close();
+});
+
+init();
+</script> {% endcomment %}
+{% endblock %}

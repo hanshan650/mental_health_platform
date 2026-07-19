@@ -1,0 +1,31 @@
+{% extends 'base.html' %}
+{% load static %}
+
+{% block title %}编辑帖子{% endblock %}
+
+{% block content %}
+<div class="container">
+  <h3 class="mb-4">编辑帖子</h3>
+
+  <form method="post">
+    {% csrf_token %}
+    <div class="mb-3">
+      <label for="id_title" class="form-label">标题</label>
+      {{ form.title }}
+    </div>
+
+    <div class="mb-3">
+      <label for="id_category" class="form-label">分类</label>
+      {{ form.category }}
+    </div>
+
+    <div class="mb-3">
+      <label for="id_content" class="form-label">内容</label>
+      {{ form.content }}
+    </div>
+
+    <button type="submit" class="btn btn-primary">保存修改</button>
+    <a href="{% url 'accounts:self_space' %}" class="btn btn-secondary ms-2">取消</a>
+  </form>
+</div>
+{% endblock %}

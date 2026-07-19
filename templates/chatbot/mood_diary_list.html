@@ -1,0 +1,292 @@
+<!-- templates/chatbot/mood_diary_list.html -->
+{% extends 'base.html' %}
+{% load static %}
+
+{% block title %}心情日记列表 - 情绪树洞{% endblock %}
+
+{% block extra_css %}
+<style>
+.diary-list-container {
+    max-width: 800px;
+    margin: 2rem auto;
+}
+
+.diary-list-card {
+    border: none;
+    border-radius: 20px;
+    box-shadow: 0 5px 20px rgba(0,0,0,0.1);
+    overflow: hidden;
+}
+
+.diary-list-card .card-header {
+    background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+    color: white;
+    padding: 20px 25px;
+    border: none;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+}
+
+.diary-list-card .card-header h3 {
+    margin: 0;
+    font-size: 1.8rem;
+    font-weight: 600;
+}
+
+.diary-list-card .card-header i {
+    margin-right: 10px;
+}
+
+.diary-list-card .card-body {
+    padding: 30px;
+    background: white;
+}
+
+.diary-item {
+    background: #f8f9fa;
+    border-radius: 15px;
+    padding: 20px;
+    margin-bottom: 15px;
+    transition: all 0.3s ease;
+    cursor: pointer;  /* 添加手型光标 */
+    position: relative;
+}
+
+.diary-item:hover {
+    transform: translateX(5px);
+    box-shadow: 0 5px 15px rgba(102,126,234,0.15);
+    background: linear-gradient(135deg, #f8f9fa, #ffffff);
+}
+
+.diary-item:active {
+    transform: translateX(2px);
+}
+
+.diary-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-bottom: 12px;
+}
+
+.diary-date {
+    color: #667eea;
+    font-weight: 600;
+    font-size: 1rem;
+}
+
+.diary-mood {
+    padding: 4px 12px;
+    border-radius: 20px;
+    font-size: 0.9rem;
+    font-weight: 500;
+}
+
+.mood-happy { background: #d4edda; color: #155724; }
+.mood-calm { background: #d1ecf1; color: #0c5460; }
+.mood-anxious { background: #fff3cd; color: #856404; }
+.mood-sad { background: #d6d8d9; color: #1e2a36; }
+.mood-angry { background: #f8d7da; color: #721c24; }
+.mood-tired { background: #e2d1f9; color: #4a2c6d; }
+
+.diary-content {
+    color: #495057;
+    font-size: 1rem;
+    line-height: 1.6;
+    margin-bottom: 12px;
+    /* 添加渐变遮罩，提示还有更多内容 */
+    max-height: 100px;
+    overflow: hidden;
+    position: relative;
+}
+
+.diary-content::after {
+    content: '';
+    position: absolute;
+    bottom: 0;
+    left: 0;
+    width: 100%;
+    height: 30px;
+    background: linear-gradient(to bottom, transparent, #f8f9fa);
+    pointer-events: none;
+}
+
+.diary-item:hover .diary-content::after {
+    background: linear-gradient(to bottom, transparent, white);
+}
+
+.diary-footer {
+    display: flex;
+    gap: 15px;
+    font-size: 0.9rem;
+    color: #999;
+}
+
+.diary-footer i {
+    margin-right: 4px;
+    color: #667eea;
+}
+
+/* 添加一个查看详情的提示 */
+.view-hint {
+    position: absolute;
+    bottom: 20px;
+    right: 20px;
+    font-size: 0.8rem;
+    color: #667eea;
+    opacity: 0;
+    transition: opacity 0.3s;
+    display: flex;
+    align-items: center;
+    gap: 4px;
+}
+
+.diary-item:hover .view-hint {
+    opacity: 1;
+}
+
+.empty-state {
+    text-align: center;
+    padding: 60px 20px;
+    background: #f8f9fa;
+    border-radius: 15px;
+    color: #999;
+}
+
+.empty-state i {
+    font-size: 4rem;
+    margin-bottom: 15px;
+    color: #dee2e6;
+}
+
+.empty-state p {
+    font-size: 1.1rem;
+    margin-bottom: 20px;
+}
+
+.btn-primary {
+    background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+    border: none;
+    border-radius: 25px;
+    padding: 10px 25px;
+    font-weight: 600;
+    color: white;
+    text-decoration: none;
+    display: inline-block;
+}
+
+.btn-primary:hover {
+    transform: translateY(-2px);
+    box-shadow: 0 10px 20px rgba(102, 126, 234, 0.3);
+}
+
+.btn-secondary {
+    background: #f8f9fa;
+    border: 1px solid #e0e0e0;
+    border-radius: 25px;
+    padding: 8px 20px;
+    color: #667eea;
+    text-decoration: none;
+    font-size: 0.9rem;
+    transition: all 0.3s;
+}
+
+.btn-secondary:hover {
+    background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+    color: white;
+    border-color: transparent;
+}
+
+@media (max-width: 768px) {
+    .diary-list-container {
+        margin: 1rem;
+    }
+    
+    .diary-list-card .card-body {
+        padding: 20px;
+    }
+    
+    .diary-header {
+        flex-direction: column;
+        align-items: flex-start;
+        gap: 8px;
+    }
+    
+    .view-hint {
+        opacity: 0.5;  /* 移动端一直显示提示 */
+    }
+}
+</style>
+{% endblock %}
+
+{% block content %}
+<div class="diary-list-container">
+    <div class="diary-list-card">
+        <div class="card-header">
+            <h3>
+                <i class="fas fa-book-open"></i>心情日记
+            </h3>
+            <a href="{% url 'chatbot:mood_diary' %}" class="btn-secondary">
+                <i class="fas fa-plus me-1"></i>写新日记
+            </a>
+        </div>
+        <div class="card-body">
+            {% if diaries %}
+                {% for diary in diaries %}
+                <!-- 添加点击事件，跳转到详情页 -->
+                <div class="diary-item" onclick="location.href='{% url 'chatbot:mood_diary_detail' diary.id %}'">
+                    <div class="diary-header">
+                        <span class="diary-date">
+                            <i class="far fa-calendar-alt me-1"></i>{{ diary.created_at|date:"Y年m月d日 H:i" }}
+                        </span>
+                        <span class="diary-mood mood-{{ diary.mood }}">
+                            {% if diary.mood == 'happy' %}😊 开心
+                            {% elif diary.mood == 'calm' %}😌 平静
+                            {% elif diary.mood == 'anxious' %}😰 焦虑
+                            {% elif diary.mood == 'sad' %}😢 悲伤
+                            {% elif diary.mood == 'angry' %}😠 愤怒
+                            {% elif diary.mood == 'tired' %}😴 疲惫
+                            {% endif %}
+                        </span>
+                    </div>
+                    <div class="diary-content">
+                        {{ diary.content|linebreaks }}
+                    </div>
+                    <div class="diary-footer">
+                        <span>
+                            <i class="fas fa-heart"></i>情绪分 {{ diary.emotion_score|floatformat:2 }}
+                        </span>
+                        {% if diary.keywords %}
+                        <span>
+                            <i class="fas fa-tags"></i>
+                            {% for keyword in diary.keywords|slice:":3" %}
+                                {{ keyword }}{% if not forloop.last %}, {% endif %}
+                            {% endfor %}
+                        </span>
+                        {% endif %}
+                        {% if diary.is_public %}
+                        <span>
+                            <i class="fas fa-globe"></i>公开
+                        </span>
+                        {% endif %}
+                    </div>
+                    <!-- 添加查看详情提示 -->
+                    <span class="view-hint">
+                        <i class="fas fa-arrow-right"></i> 查看详情
+                    </span>
+                </div>
+                {% endfor %}
+            {% else %}
+                <div class="empty-state">
+                    <i class="fas fa-book-open"></i>
+                    <p>还没有记录任何心情日记</p>
+                    <a href="{% url 'chatbot:mood_diary' %}" class="btn-primary">
+                        <i class="fas fa-plus me-2"></i>写下第一篇日记
+                    </a>
+                </div>
+            {% endif %}
+        </div>
+    </div>
+</div>
+{% endblock %}

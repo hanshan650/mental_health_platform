@@ -1,0 +1,390 @@
+{% extends 'base.html' %}
+{% load static %}
+
+{% block title %}情绪周报{% endblock %}
+
+{% block extra_css %}
+<style>
+.report-container {
+    max-width: 800px;
+    margin: 2rem auto;
+}
+
+.report-card {
+    border: none;
+    border-radius: 20px;
+    box-shadow: 0 5px 20px rgba(0,0,0,0.1);
+    overflow: hidden;
+    margin-bottom: 20px;
+}
+
+.report-card .card-header {
+    background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+    color: white;
+    padding: 20px 25px;
+    border: none;
+}
+
+.report-card .card-header h3 {
+    margin: 0;
+    font-size: 1.8rem;
+    font-weight: 600;
+}
+
+.report-card .card-body {
+    padding: 30px;
+    background: white;
+}
+
+/* 当前周报 */
+.current-report {
+    background: linear-gradient(135deg, #f5f7fa 0%, #e9ecef 100%);
+    border-radius: 15px;
+    padding: 25px;
+    margin-bottom: 30px;
+}
+
+.week-badge {
+    background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+    color: white;
+    padding: 5px 15px;
+    border-radius: 25px;
+    display: inline-block;
+    font-size: 0.9rem;
+    margin-bottom: 15px;
+}
+
+.score-display {
+    text-align: center;
+    margin: 20px 0;
+}
+
+.score-circle {
+    width: 120px;
+    height: 120px;
+    border-radius: 50%;
+    background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    margin: 0 auto;
+    color: white;
+}
+
+.score-number {
+    font-size: 42px;
+    font-weight: bold;
+    line-height: 1;
+}
+
+.score-label {
+    font-size: 14px;
+    opacity: 0.9;
+}
+
+.score-stats {
+    display: flex;
+    justify-content: space-around;
+    margin: 20px 0;
+    padding: 15px 0;
+    border-top: 1px solid #dee2e6;
+    border-bottom: 1px solid #dee2e6;
+}
+
+.stat {
+    text-align: center;
+}
+
+.stat .value {
+    display: block;
+    font-size: 24px;
+    font-weight: bold;
+    color: #667eea;
+}
+
+.stat .label {
+    font-size: 12px;
+    color: #666;
+}
+
+/* 关键词云 */
+.keywords-cloud {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 10px;
+    justify-content: center;
+    margin: 20px 0;
+    padding: 20px;
+    background: #f8f9fa;
+    border-radius: 15px;
+}
+
+.keyword-tag {
+    padding: 5px 15px;
+    border-radius: 25px;
+    background: white;
+    color: #667eea;
+    border: 1px solid #667eea;
+    font-size: 14px;
+    transition: all 0.3s;
+}
+
+.keyword-tag:hover {
+    background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+    color: white;
+    transform: scale(1.05);
+}
+
+/* 历史周报列表 */
+.history-item {
+    background: #f8f9fa;
+    border-radius: 12px;
+    padding: 15px 20px;
+    margin-bottom: 10px;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    transition: all 0.3s;
+    cursor: pointer;
+}
+
+.history-item:hover {
+    transform: translateX(5px);
+    background: linear-gradient(135deg, #f5f7fa 0%, #e9ecef 100%);
+}
+
+.history-date {
+    font-weight: 600;
+    color: #333;
+}
+
+.history-score {
+    background: #667eea;
+    color: white;
+    padding: 3px 10px;
+    border-radius: 20px;
+    font-size: 0.9rem;
+}
+
+/* 周报详情模态框 */
+.modal-content {
+    border: none;
+    border-radius: 20px;
+    overflow: hidden;
+}
+
+.modal-header {
+    background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+    color: white;
+    border-bottom: none;
+    padding: 20px 25px;
+}
+
+.modal-body {
+    padding: 30px;
+}
+
+.modal-footer {
+    border-top: 1px solid #eee;
+    padding: 15px 20px;
+}
+
+.suggestion-box {
+    background: linear-gradient(135deg, #f5f7fa 0%, #e9ecef 100%);
+    border-radius: 15px;
+    padding: 20px;
+    margin-top: 20px;
+    border-left: 4px solid #667eea;
+}
+
+.suggestion-box i {
+    color: #667eea;
+    margin-right: 10px;
+    font-size: 1.2rem;
+}
+</style>
+{% endblock %}
+
+{% block content %}
+<div class="report-container">
+    <!-- 当前周报 -->
+    <div class="report-card">
+        <div class="card-header">
+            <h3><i class="fas fa-calendar-week me-2"></i>本周情绪周报</h3>
+        </div>
+        <div class="card-body">
+            {% if current_report %}
+            <div class="current-report">
+                <div class="week-badge">
+                    {{ current_report.start_date|date:"Y-m-d" }} 至 {{ current_report.end_date|date:"Y-m-d" }}
+                </div>
+                
+                <div class="score-display">
+                    <div class="score-circle">
+                        <span class="score-number">{{ current_report.avg_emotion_score|floatformat:2 }}</span>
+                        <span class="score-label">平均分</span>
+                    </div>
+                </div>
+                
+                <div class="score-stats">
+                    <div class="stat">
+                        <span class="value">{{ current_report.max_emotion_score|floatformat:2 }}</span>
+                        <span class="label">最高分</span>
+                    </div>
+                    <div class="stat">
+                        <span class="value">{{ current_report.min_emotion_score|floatformat:2 }}</span>
+                        <span class="label">最低分</span>
+                    </div>
+                    <div class="stat">
+                        <span class="value">{{ current_report.emotion_volatility|floatformat:2 }}</span>
+                        <span class="label">波动性</span>
+                    </div>
+                </div>
+                
+                <div class="summary-box mb-4">
+                    <h6><i class="fas fa-quote-left me-2" style="color: #667eea;"></i>本周总结</h6>
+                    <p class="text-muted">{{ current_report.summary }}</p>
+                </div>
+                
+                <div class="suggestion-box">
+                    <h6><i class="fas fa-lightbulb"></i>下周建议</h6>
+                    <p class="mb-0">{{ current_report.suggestion }}</p>
+                </div>
+                
+                {% if current_report.top_keywords %}
+                <div class="mt-4">
+                    <h6 class="mb-3"><i class="fas fa-tags me-2" style="color: #667eea;"></i>本周关键词</h6>
+                    <div class="keywords-cloud">
+                        {% for keyword in current_report.top_keywords %}
+                        <span class="keyword-tag">{{ keyword }}</span>
+                        {% endfor %}
+                    </div>
+                </div>
+                {% endif %}
+            </div>
+            {% else %}
+            <div class="text-center py-5">
+                <i class="fas fa-calendar-times fa-3x text-muted mb-3"></i>
+                <p class="text-muted">本周还没有情绪记录，开始记录你的心情吧！</p>
+                <a href="{% url 'chatbot:chat_home' %}" class="btn btn-primary">去树洞倾诉</a>
+            </div>
+            {% endif %}
+        </div>
+    </div>
+
+    <!-- 历史周报 -->
+    {% if reports %}
+    <div class="report-card">
+        <div class="card-header">
+            <h3><i class="fas fa-history me-2"></i>历史周报</h3>
+        </div>
+        <div class="card-body">
+            {% for report in reports %}
+            <div class="history-item" onclick="showReportDetail({{ report.id }})">
+                <div>
+                    <div class="history-date">{{ report.start_date|date:"Y-m-d" }} 至 {{ report.end_date|date:"Y-m-d" }}</div>
+                    <small class="text-muted">第{{ report.week_number }}周</small>
+                </div>
+                <div>
+                    <span class="history-score">{{ report.avg_emotion_score|floatformat:2 }}</span>
+                </div>
+            </div>
+            {% endfor %}
+        </div>
+    </div>
+    {% endif %}
+</div>
+
+<!-- 周报详情模态框 -->
+<div class="modal fade" id="reportModal" tabindex="-1">
+    <div class="modal-dialog modal-lg">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h5 class="modal-title">周报详情</h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+            </div>
+            <div class="modal-body" id="reportDetailContent">
+                <div class="text-center py-4">
+                    <div class="spinner-border text-primary" role="status">
+                        <span class="visually-hidden">加载中...</span>
+                    </div>
+                </div>
+            </div>
+            <div class="modal-footer">
+                <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">关闭</button>
+            </div>
+        </div>
+    </div>
+</div>
+
+<script>
+async function showReportDetail(reportId) {
+    const modal = new bootstrap.Modal(document.getElementById('reportModal'));
+    const content = document.getElementById('reportDetailContent');
+    
+    modal.show();
+    content.innerHTML = '<div class="text-center py-4"><div class="spinner-border text-primary" role="status"><span class="visually-hidden">加载中...</span></div></div>';
+    
+    try {
+        const response = await fetch(`/analytics/weekly/${reportId}/`);
+        const data = await response.json();
+        
+        content.innerHTML = `
+            <div class="current-report">
+                <div class="week-badge">${data.start_date} 至 ${data.end_date}</div>
+                
+                <div class="score-display">
+                    <div class="score-circle">
+                        <span class="score-number">${data.avg_score.toFixed(2)}</span>
+                        <span class="score-label">平均分</span>
+                    </div>
+                </div>
+                
+                <div class="score-stats">
+                    <div class="stat">
+                        <span class="value">${data.max_score.toFixed(2)}</span>
+                        <span class="label">最高分</span>
+                    </div>
+                    <div class="stat">
+                        <span class="value">${data.min_score.toFixed(2)}</span>
+                        <span class="label">最低分</span>
+                    </div>
+                    <div class="stat">
+                        <span class="value">${data.volatility.toFixed(2)}</span>
+                        <span class="label">波动性</span>
+                    </div>
+                </div>
+                
+                <div class="summary-box mb-4">
+                    <h6><i class="fas fa-quote-left me-2" style="color: #667eea;"></i>本周总结</h6>
+                    <p class="text-muted">${data.summary}</p>
+                </div>
+                
+                <div class="suggestion-box">
+                    <h6><i class="fas fa-lightbulb"></i>下周建议</h6>
+                    <p class="mb-0">${data.suggestion}</p>
+                </div>
+                
+                ${data.top_keywords && data.top_keywords.length > 0 ? `
+                <div class="mt-4">
+                    <h6 class="mb-3"><i class="fas fa-tags me-2" style="color: #667eea;"></i>本周关键词</h6>
+                    <div class="keywords-cloud">
+                        ${data.top_keywords.map(k => `<span class="keyword-tag">${k}</span>`).join('')}
+                    </div>
+                </div>
+                ` : ''}
+                
+                <div class="mt-3 text-muted small">
+                    <i class="fas fa-chart-bar me-1"></i> 总记录: ${data.total_records} · 
+                    <i class="fas fa-clipboard-list me-1"></i> 评估: ${data.assessment_count} · 
+                    <i class="fas fa-comment me-1"></i> 聊天: ${data.chat_count}
+                </div>
+            </div>
+        `;
+    } catch (error) {
+        content.innerHTML = '<div class="alert alert-danger">加载失败</div>';
+    }
+}
+</script>
+{% endblock %}

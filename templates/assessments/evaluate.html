@@ -1,0 +1,277 @@
+<!-- templates/assessments/result.html -->
+{% extends 'base.html' %}
+{% load static %}
+
+{% block content %}
+<div class="container mt-5">
+    <div class="row justify-content-center">
+        <div class="col-md-8">
+            <!-- 结果卡片 -->
+            <div class="card result-card">
+                <div class="card-body text-center">
+                    <!-- 标题 -->
+                    <h2 class="mb-4">
+                        <i class="fas fa-clipboard-check me-2" style="color: #667eea;"></i>
+                        心理评估结果
+                    </h2>
+
+                    <!-- 压力分数环形进度条 -->
+                    <div class="score-circle mb-4">
+                        <div class="circle-progress" data-score="{{ result.stress_score }}">
+                            <div class="circle-inner">
+                                <span class="score-number">{{ result.stress_score }}</span>
+                                <span class="score-label">分</span>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- 压力等级标签 -->
+                    <div class="stress-level mb-4">
+                        {% if result.stress_level == '低' %}
+                            <span class="badge bg-success level-badge">
+                                <i class="fas fa-smile me-2"></i>压力水平：低
+                            </span>
+                        {% elif result.stress_level == '中' %}
+                            <span class="badge bg-warning level-badge">
+                                <i class="fas fa-meh me-2"></i>压力水平：中
+                            </span>
+                        {% else %}
+                            <span class="badge bg-danger level-badge">
+                                <i class="fas fa-frown me-2"></i>压力水平：高
+                            </span>
+                        {% endif %}
+                    </div>
+
+                    <!-- AI分析总结 -->
+                    <div class="analysis-section mb-4">
+                        <h5 class="section-title">
+                            <i class="fas fa-robot me-2"></i>AI分析报告
+                        </h5>
+                        <div class="analysis-content p-4">
+                            <p class="mb-0">{{ result.summary|linebreaks }}</p>
+                        </div>
+                    </div>
+
+                    <!-- 详细问答回顾 -->
+                    <div class="qa-section mb-4">
+                        <h5 class="section-title">
+                            <i class="fas fa-question-circle me-2"></i>您的回答回顾
+                        </h5>
+                        <div class="accordion" id="qaAccordion">
+                            {% for qa in session.questions.all %}
+                                <div class="accordion-item">
+                                    <h2 class="accordion-header">
+                                        <button class="accordion-button {% if not forloop.first %}collapsed{% endif %}" 
+                                                type="button" data-bs-toggle="collapse" 
+                                                data-bs-target="#collapse{{ forloop.counter }}">
+                                            <strong>问题 {{ forloop.counter }}：</strong> {{ qa.content|truncatechars:50 }}
+                                        </button>
+                                    </h2>
+                                    <div id="collapse{{ forloop.counter }}" 
+                                         class="accordion-collapse collapse {% if forloop.first %}show{% endif %}"
+                                         data-bs-parent="#qaAccordion">
+                                        <div class="accordion-body">
+                                            <p><strong>您的回答：</strong></p>
+                                            <p class="answer-text">{{ qa.answers.first.answer_text }}</p>
+                                        </div>
+                                    </div>
+                                </div>
+                            {% endfor %}
+                        </div>
+                    </div>
+
+                    <!-- 建议与提醒 -->
+                    <div class="suggestion-section mb-4">
+                        <div class="alert alert-info" role="alert">
+                            <i class="fas fa-lightbulb me-2"></i>
+                            <strong>温馨提示：</strong> 本评估结果仅供参考，如有需要请及时寻求专业心理帮助。
+                        </div>
+                    </div>
+
+                    <!-- 操作按钮 -->
+                    <div class="action-buttons">
+                        <a href="{% url 'assessments:history' %}" class="btn btn-outline-primary me-2">
+                            <i class="fas fa-history me-2"></i>查看历史
+                        </a>
+                        <a href="{% url 'assessments:start' %}" class="btn btn-primary">
+                            <i class="fas fa-redo me-2"></i>重新评估
+                        </a>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<style>
+.result-card {
+    border: none;
+    border-radius: 20px;
+    box-shadow: 0 10px 40px rgba(0,0,0,0.1);
+    overflow: hidden;
+    margin-bottom: 50px;
+}
+
+.result-card .card-body {
+    padding: 40px;
+}
+
+/* 环形进度条样式 */
+.score-circle {
+    position: relative;
+    width: 200px;
+    height: 200px;
+    margin: 0 auto;
+}
+
+.circle-progress {
+    width: 100%;
+    height: 100%;
+    border-radius: 50%;
+    background: conic-gradient(
+        from 0deg,
+        #667eea 0deg {{ result.stress_score }}deg,
+        #e0e0e0 {{ result.stress_score }}deg 360deg
+    );
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    animation: progress 1s ease-out forwards;
+}
+
+.circle-inner {
+    width: 160px;
+    height: 160px;
+    background: white;
+    border-radius: 50%;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    box-shadow: 0 5px 15px rgba(0,0,0,0.1);
+}
+
+.score-number {
+    font-size: 48px;
+    font-weight: bold;
+    color: #667eea;
+    line-height: 1;
+}
+
+.score-label {
+    font-size: 16px;
+    color: #666;
+    margin-top: 5px;
+}
+
+@keyframes progress {
+    from {
+        opacity: 0;
+        transform: scale(0.8);
+    }
+    to {
+        opacity: 1;
+        transform: scale(1);
+    }
+}
+
+/* 压力等级标签 */
+.level-badge {
+    font-size: 20px;
+    padding: 12px 30px;
+    border-radius: 50px;
+    box-shadow: 0 5px 15px rgba(0,0,0,0.1);
+}
+
+.bg-success {
+    background: linear-gradient(135deg, #28a745, #20c997) !important;
+}
+
+.bg-warning {
+    background: linear-gradient(135deg, #ffc107, #fd7e14) !important;
+}
+
+.bg-danger {
+    background: linear-gradient(135deg, #dc3545, #c82333) !important;
+}
+
+/* 章节标题 */
+.section-title {
+    color: #495057;
+    margin-bottom: 20px;
+    font-weight: 600;
+    border-left: 4px solid #667eea;
+    padding-left: 15px;
+    text-align: left;
+}
+
+/* AI分析内容 */
+.analysis-content {
+    background: linear-gradient(135deg, #f5f7fa 0%, #e9ecef 100%);
+    border-radius: 15px;
+    text-align: left;
+    line-height: 1.8;
+    color: #495057;
+    font-size: 16px;
+}
+
+/* 问答回顾 */
+.qa-section {
+    text-align: left;
+}
+
+.accordion-item {
+    border: none;
+    margin-bottom: 10px;
+    border-radius: 10px !important;
+    overflow: hidden;
+}
+
+.accordion-button {
+    background-color: #f8f9fa;
+    color: #495057;
+    font-weight: 500;
+}
+
+.accordion-button:not(.collapsed) {
+    background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+    color: white;
+}
+
+.answer-text {
+    background-color: #f8f9fa;
+    padding: 15px;
+    border-radius: 10px;
+    margin-top: 10px;
+    border-left: 4px solid #667eea;
+}
+
+/* 按钮样式 */
+.action-buttons {
+    margin-top: 30px;
+}
+
+.btn-outline-primary {
+    border: 2px solid #667eea;
+    color: #667eea;
+    border-radius: 25px;
+    padding: 10px 25px;
+    font-weight: 600;
+}
+
+.btn-outline-primary:hover {
+    background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+    border-color: transparent;
+    color: white;
+}
+
+.btn-primary {
+    border-radius: 25px;
+    padding: 10px 25px;
+    font-weight: 600;
+}
+</style>
+
+<!-- 添加字体和图标 -->
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css">
+{% endblock %}

@@ -1,0 +1,167 @@
+{% extends 'base.html' %}
+{% load static %}
+
+{% block title %}情绪树洞{% endblock %}
+
+{% block extra_css %}
+<style>
+.treehole-card {
+    border: none;
+    border-radius: 20px;
+    box-shadow: 0 5px 20px rgba(0,0,0,0.1);
+    transition: all 0.3s ease;
+    overflow: hidden;
+}
+
+.treehole-card:hover {
+    transform: translateY(-5px);
+    box-shadow: 0 15px 30px rgba(102,126,234,0.2);
+}
+
+.treehole-card .card-header {
+    background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+    color: white;
+    border-radius: 20px 20px 0 0;
+    padding: 15px 20px;
+    border: none;
+}
+
+.welcome-section {
+    background: linear-gradient(135deg, #f5f7fa 0%, #e9ecef 100%);
+    border-radius: 20px;
+    padding: 40px;
+    text-align: center;
+    margin-bottom: 30px;
+}
+
+.welcome-icon {
+    width: 100px;
+    height: 100px;
+    background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+    border-radius: 50%;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    margin: 0 auto 20px;
+    color: white;
+    font-size: 40px;
+}
+
+.session-item {
+    border-left: 4px solid #667eea;
+    background: white;
+    border-radius: 10px;
+    padding: 15px;
+    margin-bottom: 10px;
+    transition: all 0.3s;
+    text-decoration: none;
+    color: inherit;
+    display: block;
+}
+
+.session-item:hover {
+    transform: translateX(5px);
+    box-shadow: 0 5px 15px rgba(102,126,234,0.2);
+}
+
+.diary-item {
+    background: #f8f9fa;
+    border-radius: 10px;
+    padding: 15px;
+    margin-bottom: 10px;
+}
+
+.btn-primary {
+    background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+    border: none;
+    border-radius: 25px;
+    padding: 12px 30px;
+    font-weight: 600;
+}
+
+.btn-primary:hover {
+    transform: scale(1.05);
+}
+</style>
+{% endblock %}
+
+{% block content %}
+<div class="container mt-4">
+    <!-- 欢迎区域 -->
+    <div class="welcome-section">
+        <div class="welcome-icon">
+            <i class="fas fa-tree"></i>
+        </div>
+        <h2 class="mb-3">欢迎来到情绪树洞 🌳</h2>
+        <p class="lead text-muted mb-4">这里是一个安全、温暖的地方，你可以倾诉任何心事</p>
+        <a href="{% url 'chatbot:new_chat' %}" class="btn btn-primary btn-lg">
+            <i class="fas fa-comment-dots me-2"></i>开始新对话
+        </a>
+    </div>
+
+    <div class="row">
+        <!-- 最近对话 -->
+        <div class="col-md-6 mb-4">
+            <div class="treehole-card">
+                <div class="card-header">
+                    <h5 class="mb-0">
+                        <i class="fas fa-history me-2"></i>最近对话
+                    </h5>
+                </div>
+                <div class="card-body">
+                    {% if sessions %}
+                        {% for session in sessions %}
+                        <a href="{% url 'chatbot:chat_room' session.id %}" class="session-item">
+                            <div class="d-flex justify-content-between align-items-center">
+                                <div>
+                                    <h6 class="mb-1">{{ session.title }}</h6>
+                                    <small class="text-muted">{{ session.updated_at|timesince }}前 · {{ session.message_count }}条消息</small>
+                                </div>
+                                <i class="fas fa-chevron-right text-primary"></i>
+                            </div>
+                        </a>
+                        {% endfor %}
+                    {% else %}
+                        <p class="text-muted text-center py-4">还没有对话记录，开始第一次倾诉吧</p>
+                    {% endif %}
+                </div>
+            </div>
+        </div>
+
+        <!-- 心情日记 -->
+        <div class="col-md-6 mb-4">
+            <div class="treehole-card">
+                <div class="card-header">
+                    <h5 class="mb-0">
+                        <i class="fas fa-book-open me-2"></i>心情日记
+                    </h5>
+                </div>
+                <div class="card-body">
+                    {% if recent_diaries %}
+                        {% for diary in recent_diaries %}
+                        <div class="diary-item">
+                            <div class="d-flex justify-content-between">
+                                <small class="text-primary">{{ diary.created_at|date:"Y-m-d" }}</small>
+                                <span class="badge bg-primary">{{ diary.get_mood_display }}</span>
+                            </div>
+                            <p class="mb-0 mt-2">{{ diary.content|truncatechars:50 }}</p>
+                        </div>
+                        {% endfor %}
+                        <div class="text-center mt-3">
+                            <a href="{% url 'chatbot:mood_diary_list' %}" class="btn btn-outline-primary btn-sm">查看全部</a>
+                        </div>
+                    {% else %}
+                        <p class="text-muted text-center py-4">还没有心情日记</p>
+                    {% endif %}
+                    
+                    <div class="text-center mt-3">
+                        <a href="{% url 'chatbot:mood_diary' %}" class="btn btn-outline-primary btn-sm">
+                            <i class="fas fa-plus me-1"></i>写日记
+                        </a>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}

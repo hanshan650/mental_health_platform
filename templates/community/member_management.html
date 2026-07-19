@@ -1,0 +1,199 @@
+<!-- templates/community/member_management.html -->
+{% extends 'base.html' %}
+{% load static %}
+
+{% block content %}
+<div class="container mt-4">
+    <div class="row">
+        <div class="col-12">
+            <div class="card">
+                <div class="card-header d-flex justify-content-between align-items-center">
+                    <h5 class="mb-0">
+                        <i class="fas fa-users-cog me-2"></i>成员管理 - {{ group.name }}
+                    </h5>
+                    <a href="{% url 'community:group_detail' group.id %}" class="btn btn-sm btn-outline-secondary">
+                        <i class="fas fa-arrow-left me-1"></i>返回小组
+                    </a>
+                </div>
+                <div class="card-body">
+                    <ul class="nav nav-tabs mb-4" id="memberTabs" role="tablist">
+                        <li class="nav-item" role="presentation">
+                            <button class="nav-link active" id="all-tab" data-bs-toggle="tab" data-bs-target="#all" type="button">
+                                全部成员 ({{ members.count }})
+                            </button>
+                        </li>
+                        <li class="nav-item" role="presentation">
+                            <button class="nav-link" id="admins-tab" data-bs-toggle="tab" data-bs-target="#admins" type="button">
+                                管理员
+                            </button>
+                        </li>
+                        <li class="nav-item" role="presentation">
+                            <button class="nav-link" id="pending-tab" data-bs-toggle="tab" data-bs-target="#pending" type="button">
+                                待审核申请
+                            </button>
+                        </li>
+                    </ul>
+                    
+                    <div class="tab-content" id="memberTabsContent">
+                        <!-- 全部成员 -->
+                        <div class="tab-pane fade show active" id="all" role="tabpanel">
+                            <div class="table-responsive">
+                                <table class="table table-hover">
+                                    <thead>
+                                        <tr>
+                                            <th>用户</th>
+                                            <th>角色</th>
+                                            <th>状态</th>
+                                            <th>加入时间</th>
+                                            <th>最后活跃</th>
+                                            <th>操作</th>
+                                        </tr>
+                                    </thead>
+                                    <tbody>
+                                        {% for membership in members %}
+                                        <tr>
+                                            <td>
+                                                <div class="d-flex align-items-center">
+                                                    <div class="default-avatar rounded-circle bg-primary text-white d-flex align-items-center justify-content-center me-2"
+                                                         style="width:30px; height:30px; font-size:14px;">
+                                                        {{ membership.user.username|first|upper }}
+                                                    </div>
+                                                    {{ membership.user.username }}
+                                                    {% if membership.user == group.creator %}
+                                                    <span class="badge bg-primary ms-2">创建者</span>
+                                                    {% endif %}
+                                                </div>
+                                            </td>
+                                            <td>
+                                                {% if membership.role == 'creator' %}
+                                                    <span class="badge bg-primary">创建者</span>
+                                                {% elif membership.role == 'admin' %}
+                                                    <span class="badge bg-success">管理员</span>
+                                                {% else %}
+                                                    <span class="badge bg-secondary">成员</span>
+                                                {% endif %}
+                                            </td>
+                                            <td>
+                                                {% if membership.status == 'approved' %}
+                                                    <span class="badge bg-success">正常</span>
+                                                {% elif membership.status == 'banned' %}
+                                                    <span class="badge bg-danger">禁言</span>
+                                                {% endif %}
+                                            </td>
+                                            <td>{{ membership.joined_at|date:"Y-m-d H:i" }}</td>
+                                            <td>{{ membership.last_active|timesince }}前</td>
+                                            <td>
+                                                {% if membership.user != request.user and membership.user != group.creator %}
+                                                <div class="btn-group">
+                                                    <button type="button" class="btn btn-sm btn-outline-primary dropdown-toggle" data-bs-toggle="dropdown">
+                                                        管理
+                                                    </button>
+                                                    <ul class="dropdown-menu">
+                                                        {% if membership.role == 'admin' %}
+                                                        <li>
+                                                            <form method="post" class="d-inline">
+                                                                {% csrf_token %}
+                                                                <input type="hidden" name="member_id" value="{{ membership.id }}">
+                                                                <input type="hidden" name="action" value="remove_admin">
+                                                                <button type="submit" class="dropdown-item">移除管理员</button>
+                                                            </form>
+                                                        </li>
+                                                        {% else %}
+                                                        <li>
+                                                            <form method="post" class="d-inline">
+                                                                {% csrf_token %}
+                                                                <input type="hidden" name="member_id" value="{{ membership.id }}">
+                                                                <input type="hidden" name="action" value="set_admin">
+                                                                <button type="submit" class="dropdown-item">设为管理员</button>
+                                                            </form>
+                                                        </li>
+                                                        {% endif %}
+                                                        
+                                                        {% if membership.status == 'banned' %}
+                                                        <li>
+                                                            <form method="post" class="d-inline">
+                                                                {% csrf_token %}
+                                                                <input type="hidden" name="member_id" value="{{ membership.id }}">
+                                                                <input type="hidden" name="action" value="unban">
+                                                                <button type="submit" class="dropdown-item text-success">解除禁言</button>
+                                                            </form>
+                                                        </li>
+                                                        {% else %}
+                                                        <li>
+                                                            <form method="post" class="d-inline">
+                                                                {% csrf_token %}
+                                                                <input type="hidden" name="member_id" value="{{ membership.id }}">
+                                                                <input type="hidden" name="action" value="ban">
+                                                                <button type="submit" class="dropdown-item text-warning">禁言</button>
+                                                            </form>
+                                                        </li>
+                                                        {% endif %}
+                                                        
+                                                        <li><hr class="dropdown-divider"></li>
+                                                        <li>
+                                                            <form method="post" class="d-inline" onsubmit="return confirm('确定要移除此成员吗？')">
+                                                                {% csrf_token %}
+                                                                <input type="hidden" name="member_id" value="{{ membership.id }}">
+                                                                <input type="hidden" name="action" value="kick">
+                                                                <button type="submit" class="dropdown-item text-danger">移出小组</button>
+                                                            </form>
+                                                        </li>
+                                                    </ul>
+                                                </div>
+                                                {% endif %}
+                                            </td>
+                                        </tr>
+                                        {% endfor %}
+                                    </tbody>
+                                </table>
+                            </div>
+                        </div>
+                        
+                        <!-- 管理员列表（简版） -->
+                        <div class="tab-pane fade" id="admins" role="tabpanel">
+                            <!-- 类似上面，过滤出管理员 -->
+                        </div>
+                        
+                        <!-- 待审核申请 -->
+                        <div class="tab-pane fade" id="pending" role="tabpanel">
+                            <!-- 这里可以显示待审核的申请 -->
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<style>
+.card {
+    border: none;
+    border-radius: 15px;
+    box-shadow: 0 5px 20px rgba(0,0,0,0.1);
+}
+.card-header {
+    background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+    color: white;
+    border-radius: 15px 15px 0 0 !important;
+    padding: 15px 20px;
+}
+.table th {
+    border-top: none;
+    color: #666;
+    font-weight: 600;
+}
+.table td {
+    vertical-align: middle;
+}
+.default-avatar {
+    background: linear-gradient(135deg, #667eea, #764ba2);
+    color: white;
+    font-weight: bold;
+}
+.nav-tabs .nav-link.active {
+    font-weight: 600;
+    color: #667eea;
+    border-bottom: 2px solid #667eea;
+}
+</style>
+{% endblock %}

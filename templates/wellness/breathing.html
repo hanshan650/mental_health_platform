@@ -1,0 +1,252 @@
+{% extends "base.html" %}
+{% load static %}
+
+{% block title %}静心呼吸 · 心屿{% endblock %}
+
+{% block extra_css %}
+<style>
+  .breathing-page {
+    position: relative;
+    min-height: calc(100vh - 72px);
+    overflow: hidden;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    padding: 2rem 1rem 3rem;
+    background: radial-gradient(ellipse 120% 80% at 50% 20%, #3d2b6b 0%, #1a1530 45%, #0d0a18 100%);
+  }
+
+  .breathing-page::before {
+    content: "";
+    position: absolute;
+    inset: -20%;
+    background:
+      radial-gradient(circle at 20% 30%, rgba(102, 126, 234, 0.35) 0%, transparent 40%),
+      radial-gradient(circle at 80% 70%, rgba(118, 75, 162, 0.3) 0%, transparent 45%);
+    animation: aurora 18s ease-in-out infinite alternate;
+    pointer-events: none;
+  }
+
+  @keyframes aurora {
+    0% { transform: translate(-3%, -2%) rotate(0deg); opacity: 0.85; }
+    100% { transform: translate(3%, 2%) rotate(4deg); opacity: 1; }
+  }
+
+  .breath-wrap {
+    position: relative;
+    z-index: 2;
+    width: min(92vw, 420px);
+    aspect-ratio: 1;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+  }
+
+  .breath-glow {
+    position: absolute;
+    width: 70%;
+    height: 70%;
+    border-radius: 50%;
+    background: radial-gradient(circle, rgba(168, 192, 255, 0.45) 0%, transparent 70%);
+    filter: blur(28px);
+    animation: pulseGlow 8s ease-in-out infinite;
+    pointer-events: none;
+  }
+
+  @keyframes pulseGlow {
+    0%, 100% { opacity: 0.5; transform: scale(0.95); }
+    50% { opacity: 0.9; transform: scale(1.08); }
+  }
+
+  .breath-ring {
+    position: relative;
+    width: 52%;
+    height: 52%;
+    border-radius: 50%;
+    background: linear-gradient(145deg, rgba(255,255,255,0.22) 0%, rgba(255,255,255,0.04) 100%);
+    box-shadow:
+      0 0 0 1px rgba(255,255,255,0.12) inset,
+      0 24px 60px rgba(0,0,0,0.35),
+      0 0 80px rgba(102, 126, 234, 0.25);
+    transform: scale(0.62);
+    transition: transform 4s cubic-bezier(0.45, 0, 0.2, 1);
+    backdrop-filter: blur(6px);
+  }
+
+  .breath-ring.is-expanded {
+    transform: scale(1.05);
+  }
+
+  .breath-ring::after {
+    content: "";
+    position: absolute;
+    inset: 12%;
+    border-radius: 50%;
+    background: radial-gradient(circle at 35% 30%, rgba(255,255,255,0.35) 0%, transparent 55%);
+    pointer-events: none;
+  }
+
+  .phase-label {
+    position: relative;
+    z-index: 2;
+    margin-top: 2.5rem;
+    font-size: clamp(1.35rem, 4vw, 1.85rem);
+    font-weight: 600;
+    letter-spacing: 0.12em;
+    color: rgba(255,255,255,0.95);
+    text-shadow: 0 2px 24px rgba(102, 126, 234, 0.5);
+    min-height: 2.2em;
+    text-align: center;
+  }
+
+  .phase-hint {
+    position: relative;
+    z-index: 2;
+    margin-top: 0.5rem;
+    font-size: 0.95rem;
+    color: rgba(255,255,255,0.55);
+    max-width: 22rem;
+    text-align: center;
+    line-height: 1.6;
+  }
+
+  .breath-controls {
+    position: relative;
+    z-index: 2;
+    margin-top: 2rem;
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.75rem;
+    justify-content: center;
+    align-items: center;
+  }
+
+  .breath-controls .btn-breath {
+    border: none;
+    border-radius: 999px;
+    padding: 0.65rem 1.75rem;
+    font-weight: 600;
+    letter-spacing: 0.06em;
+    background: linear-gradient(135deg, #667eea, #764ba2);
+    color: #fff;
+    box-shadow: 0 8px 28px rgba(102, 126, 234, 0.45);
+    transition: transform 0.2s, box-shadow 0.2s;
+  }
+
+  .breath-controls .btn-breath:hover {
+    transform: translateY(-2px);
+    box-shadow: 0 12px 36px rgba(102, 126, 234, 0.55);
+    color: #fff;
+  }
+
+  .breath-controls .btn-breath.btn-outline-light {
+    background: rgba(255,255,255,0.08);
+    border: 1px solid rgba(255,255,255,0.25);
+    box-shadow: none;
+  }
+
+  .breath-controls .btn-breath.btn-outline-light:hover {
+    background: rgba(255,255,255,0.15);
+  }
+
+  .cycle-badge {
+    font-size: 0.8rem;
+    color: rgba(255,255,255,0.45);
+    width: 100%;
+    text-align: center;
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .breathing-page::before,
+    .breath-glow { animation: none; }
+    .breath-ring { transition-duration: 0.01ms; }
+  }
+</style>
+{% endblock %}
+
+{% block content %}
+<div class="breathing-page">
+  <div class="breath-wrap">
+    <div class="breath-glow" aria-hidden="true"></div>
+    <div class="breath-ring" id="breathRing" role="img" aria-label="呼吸引导圆环"></div>
+  </div>
+  <p class="phase-label" id="phaseLabel">盒式呼吸 · 4-4-4-4</p>
+  <p class="phase-hint">跟随圆环节奏：慢慢吸气 → 轻屏息 → 缓缓呼气 → 再轻屏息。适合考前放松与睡前平复。</p>
+  <div class="breath-controls">
+    <button type="button" class="btn btn-breath" id="btnToggle">开始练习</button>
+    <button type="button" class="btn btn-breath btn-outline-light" id="btnReset">重置</button>
+  </div>
+  <p class="cycle-badge mt-3 mb-0" id="cycleCount"></p>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+(function () {
+  const ring = document.getElementById("breathRing");
+  const label = document.getElementById("phaseLabel");
+  const cycleEl = document.getElementById("cycleCount");
+  const btnToggle = document.getElementById("btnToggle");
+  const btnReset = document.getElementById("btnReset");
+
+  const SEC = 4000;
+  const phases = [
+    { key: "inhale", text: "慢慢吸气…", expand: true },
+    { key: "hold1", text: "轻轻屏息…", expand: true },
+    { key: "exhale", text: "缓缓呼气…", expand: false },
+    { key: "hold2", text: "再轻屏息…", expand: false }
+  ];
+
+  let running = false;
+  let abort = false;
+  let cycles = 0;
+
+  function sleep(ms) {
+    return new Promise(function (resolve) { setTimeout(resolve, ms); });
+  }
+
+  function applyExpand(on) {
+    ring.classList.toggle("is-expanded", on);
+  }
+
+  async function runLoop() {
+    abort = false;
+    while (running && !abort) {
+      for (let i = 0; i < phases.length && running && !abort; i++) {
+        const p = phases[i];
+        label.textContent = p.text;
+        applyExpand(p.expand);
+        await sleep(SEC);
+      }
+      cycles += 1;
+      cycleEl.textContent = "已完成 " + cycles + " 轮完整呼吸";
+    }
+  }
+
+  btnToggle.addEventListener("click", function () {
+    if (running) {
+      running = false;
+      abort = true;
+      btnToggle.textContent = "继续练习";
+      label.textContent = "已暂停 · 随时可继续";
+      return;
+    }
+    running = true;
+    btnToggle.textContent = "暂停";
+    label.textContent = "准备…";
+    runLoop();
+  });
+
+  btnReset.addEventListener("click", function () {
+    running = false;
+    abort = true;
+    cycles = 0;
+    cycleEl.textContent = "";
+    btnToggle.textContent = "开始练习";
+    label.textContent = "盒式呼吸 · 4-4-4-4";
+    applyExpand(false);
+  });
+})();
+</script>
+{% endblock %}

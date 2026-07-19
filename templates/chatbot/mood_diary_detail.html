@@ -1,0 +1,250 @@
+{% extends 'base.html' %}
+{% load static %}
+
+{% block title %}心情日记详情{% endblock %}
+
+{% block extra_css %}
+<style>
+.detail-container {
+    max-width: 700px;
+    margin: 2rem auto;
+}
+
+.detail-card {
+    background: white;
+    border-radius: 20px;
+    box-shadow: 0 5px 20px rgba(0,0,0,0.1);
+    overflow: hidden;
+}
+
+.detail-header {
+    background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+    color: white;
+    padding: 30px;
+    position: relative;
+}
+
+.detail-header h2 {
+    margin: 0;
+    font-size: 1.8rem;
+    font-weight: 600;
+}
+
+.detail-date {
+    margin-top: 10px;
+    opacity: 0.9;
+    display: flex;
+    align-items: center;
+    gap: 15px;
+}
+
+.detail-date i {
+    margin-right: 5px;
+}
+
+.detail-mood-badge {
+    display: inline-block;
+    padding: 5px 15px;
+    border-radius: 25px;
+    font-size: 1rem;
+    font-weight: 500;
+    background: rgba(255,255,255,0.2);
+    color: white;
+}
+
+.detail-body {
+    padding: 40px;
+}
+
+.diary-content {
+    font-size: 1.1rem;
+    line-height: 1.8;
+    color: #333;
+    white-space: pre-wrap;
+    min-height: 200px;
+}
+
+.diary-meta {
+    margin-top: 30px;
+    padding-top: 20px;
+    border-top: 1px solid #eee;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    color: #666;
+}
+
+.emotion-score {
+    background: #f8f9fa;
+    padding: 8px 15px;
+    border-radius: 25px;
+    font-size: 0.95rem;
+}
+
+.emotion-score i {
+    color: #667eea;
+    margin-right: 5px;
+}
+
+.keywords {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+}
+
+.keyword {
+    padding: 4px 12px;
+    background: #e9ecef;
+    border-radius: 20px;
+    font-size: 0.9rem;
+    color: #495057;
+}
+
+.detail-footer {
+    padding: 20px 30px;
+    background: #f8f9fa;
+    display: flex;
+    justify-content: space-between;
+    border-top: 1px solid #eee;
+}
+
+.btn-nav {
+    padding: 8px 20px;
+    border-radius: 25px;
+    text-decoration: none;
+    transition: all 0.3s;
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+}
+
+.btn-nav-prev {
+    background: white;
+    color: #667eea;
+    border: 1px solid #667eea;
+}
+
+.btn-nav-prev:hover {
+    background: linear-gradient(135deg, #667eea, #764ba2);
+    color: white;
+}
+
+.btn-nav-next {
+    background: linear-gradient(135deg, #667eea, #764ba2);
+    color: white;
+    border: none;
+}
+
+.btn-nav-next:hover {
+    transform: translateX(5px);
+}
+
+.btn-nav.disabled {
+    opacity: 0.3;
+    pointer-events: none;
+}
+
+.btn-back {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    padding: 8px 20px;
+    background: white;
+    color: #667eea;
+    border-radius: 25px;
+    text-decoration: none;
+    transition: all 0.3s;
+}
+
+.btn-back:hover {
+    transform: translateX(-5px);
+}
+
+@media (max-width: 768px) {
+    .detail-container {
+        margin: 1rem;
+    }
+    
+    .detail-header {
+        padding: 20px;
+    }
+    
+    .detail-body {
+        padding: 20px;
+    }
+    
+    .detail-footer {
+        flex-direction: column;
+        gap: 10px;
+    }
+}
+</style>
+{% endblock %}
+
+{% block content %}
+<div class="detail-container">
+    <!-- 返回按钮 -->
+    <div class="mb-3">
+        <a href="{% url 'chatbot:mood_diary_list' %}" class="btn-back">
+            <i class="fas fa-arrow-left"></i> 返回日记列表
+        </a>
+    </div>
+    
+    <div class="detail-card">
+        <div class="detail-header">
+            <h2>{{ diary.created_at|date:"Y年m月d日" }}</h2>
+            <div class="detail-date">
+                <span><i class="far fa-clock"></i> {{ diary.created_at|date:"H:i" }}</span>
+                <span class="detail-mood-badge">
+                    {% if diary.mood == 'happy' %}😊 开心
+                    {% elif diary.mood == 'calm' %}😌 平静
+                    {% elif diary.mood == 'anxious' %}😰 焦虑
+                    {% elif diary.mood == 'sad' %}😢 悲伤
+                    {% elif diary.mood == 'angry' %}😠 愤怒
+                    {% elif diary.mood == 'tired' %}😴 疲惫
+                    {% endif %}
+                </span>
+            </div>
+        </div>
+        
+        <div class="detail-body">
+            <div class="diary-content">{{ diary.content|linebreaks }}</div>
+            
+            <div class="diary-meta">
+                <div class="emotion-score">
+                    <i class="fas fa-heart"></i> 情绪分: {{ diary.emotion_score|floatformat:2 }}
+                </div>
+                {% if diary.keywords %}
+                <div class="keywords">
+                    {% for keyword in diary.keywords %}
+                    <span class="keyword">#{{ keyword }}</span>
+                    {% endfor %}
+                </div>
+                {% endif %}
+            </div>
+        </div>
+        
+        <div class="detail-footer">
+            {% if prev_diary %}
+            <a href="{% url 'chatbot:mood_diary_detail' prev_diary.id %}" class="btn-nav btn-nav-prev">
+                <i class="fas fa-chevron-left"></i> 上一篇
+            </a>
+            {% else %}
+            <span class="btn-nav btn-nav-prev disabled">
+                <i class="fas fa-chevron-left"></i> 没有了
+            </span>
+            {% endif %}
+            
+            {% if next_diary %}
+            <a href="{% url 'chatbot:mood_diary_detail' next_diary.id %}" class="btn-nav btn-nav-next">
+                下一篇 <i class="fas fa-chevron-right"></i>
+            </a>
+            {% else %}
+            <span class="btn-nav btn-nav-next disabled">
+                没有了 <i class="fas fa-chevron-right"></i>
+            </span>
+            {% endif %}
+        </div>
+    </div>
+</div>
+{% endblock %}

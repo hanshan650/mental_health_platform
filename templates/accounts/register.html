@@ -1,0 +1,375 @@
+{% extends "base.html" %}
+{% load static %}
+
+{% block title %}用户注册{% endblock %}
+
+{% block extra_css %}
+<style>
+.register-container {
+    max-width: 500px;
+    margin: 2rem auto;
+}
+
+.register-card {
+    border: none;
+    border-radius: 20px;
+    box-shadow: 0 5px 20px rgba(0,0,0,0.1);
+    overflow: hidden;
+}
+
+.register-card .card-header {
+    background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+    color: white;
+    border-radius: 20px 20px 0 0;
+    padding: 25px 30px;
+    border: none;
+    text-align: center;
+}
+
+.register-card .card-header h2 {
+    margin: 0;
+    font-size: 2rem;
+    font-weight: 600;
+}
+
+.register-card .card-header i {
+    margin-right: 10px;
+    font-size: 2rem;
+}
+
+.register-card .card-body {
+    padding: 30px;
+    background: white;
+}
+
+.form-group {
+    margin-bottom: 25px;
+}
+
+.form-group label {
+    display: block;
+    margin-bottom: 8px;
+    font-weight: 600;
+    color: #495057;
+    font-size: 0.95rem;
+}
+
+.form-group label i {
+    color: #667eea;
+    margin-right: 8px;
+    width: 20px;
+}
+
+.form-control {
+    border: 2px solid #e0e0e0;
+    border-radius: 12px;
+    padding: 12px 15px;
+    font-size: 1rem;
+    transition: all 0.3s ease;
+    background-color: #f8f9fa;
+    width: 100%;
+}
+
+.form-control:focus {
+    border-color: #667eea;
+    box-shadow: 0 0 0 0.2rem rgba(102, 126, 234, 0.25);
+    background-color: white;
+    outline: none;
+}
+
+.form-control:hover {
+    border-color: #b3b3b3;
+}
+
+/* 错误信息样式 */
+.errorlist {
+    list-style: none;
+    padding: 10px 15px;
+    margin: 10px 0 0;
+    background: #fff3f3;
+    border-left: 4px solid #dc3545;
+    border-radius: 8px;
+    color: #dc3545;
+    font-size: 0.9rem;
+}
+
+.errorlist li {
+    margin: 5px 0;
+}
+
+/* 帮助文字 */
+.helptext {
+    display: block;
+    margin-top: 8px;
+    color: #6c757d;
+    font-size: 0.85rem;
+    background: #f8f9fa;
+    padding: 8px 12px;
+    border-radius: 8px;
+    border-left: 3px solid #667eea;
+}
+
+/* 密码规则提示 */
+.password-rules {
+    background: linear-gradient(135deg, #f5f7fa 0%, #e9ecef 100%);
+    border-radius: 12px;
+    padding: 15px 20px;
+    margin-bottom: 25px;
+}
+
+.password-rules h6 {
+    color: #495057;
+    margin-bottom: 10px;
+    font-weight: 600;
+}
+
+.password-rules h6 i {
+    color: #667eea;
+    margin-right: 8px;
+}
+
+.password-rules ul {
+    margin: 0;
+    padding-left: 25px;
+    color: #666;
+}
+
+.password-rules li {
+    margin: 5px 0;
+    font-size: 0.9rem;
+}
+
+/* 按钮样式 */
+.form-actions {
+    margin-top: 30px;
+}
+
+.btn-register {
+    background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+    border: none;
+    border-radius: 25px;
+    padding: 12px 30px;
+    font-weight: 600;
+    font-size: 1rem;
+    transition: all 0.3s ease;
+    width: 100%;
+    color: white;
+    cursor: pointer;
+    border: none;
+    display: inline-block;
+    text-align: center;
+}
+
+.btn-register:hover {
+    transform: translateY(-2px);
+    box-shadow: 0 10px 20px rgba(102, 126, 234, 0.3);
+}
+
+/* 登录链接 */
+.login-link {
+    text-align: center;
+    margin-top: 20px;
+    padding-top: 20px;
+    border-top: 1px solid #e0e0e0;
+}
+
+.login-link a {
+    color: #667eea;
+    text-decoration: none;
+    font-weight: 500;
+    transition: all 0.3s;
+}
+
+.login-link a:hover {
+    color: #764ba2;
+    text-decoration: underline;
+}
+
+.login-link i {
+    margin-right: 5px;
+}
+
+/* 消息提示 */
+.messages-container {
+    margin-bottom: 20px;
+}
+
+.alert {
+    border-radius: 10px;
+    border: none;
+    padding: 12px 15px;
+    margin-bottom: 10px;
+    font-size: 0.95rem;
+}
+
+.alert-success {
+    background: linear-gradient(135deg, #d4edda, #c3e6cb);
+    color: #155724;
+}
+
+.alert-error {
+    background: linear-gradient(135deg, #f8d7da, #f5c6cb);
+    color: #721c24;
+}
+
+.alert i {
+    margin-right: 8px;
+}
+
+/* 响应式调整 */
+@media (max-width: 768px) {
+    .register-container {
+        margin: 1rem;
+    }
+    
+    .register-card .card-body {
+        padding: 20px;
+    }
+    
+    .register-card .card-header h2 {
+        font-size: 1.8rem;
+    }
+}
+</style>
+{% endblock %}
+
+{% block content %}
+<div class="register-container">
+    <div class="register-card">
+        <div class="card-header">
+            <i class="fas fa-user-plus"></i>
+            <h2>注册新账号</h2>
+        </div>
+        <div class="card-body">
+            <!-- 消息提示 -->
+            {% if messages %}
+            <div class="messages-container">
+                {% for message in messages %}
+                <div class="alert alert-{{ message.tags }} alert-dismissible fade show" role="alert">
+                    <i class="fas fa-{% if message.tags == 'success' %}check-circle{% else %}exclamation-circle{% endif %} me-2"></i>
+                    {{ message }}
+                </div>
+                {% endfor %}
+            </div>
+            {% endif %}
+
+            <!-- 密码规则提示 -->
+            <div class="password-rules">
+                <h6>
+                    <i class="fas fa-shield-alt"></i>密码要求
+                </h6>
+                <ul>
+                    <li>密码长度至少为8个字符</li>
+                    <li>不能与用户名过于相似</li>
+                    <li>不能是常见的简单密码</li>
+                    <li>建议包含字母、数字和特殊字符</li>
+                </ul>
+            </div>
+
+            <form method="post" novalidate>
+                {% csrf_token %}
+                
+                <!-- 用户名 -->
+                <div class="form-group">
+                    <label>
+                        <i class="fas fa-user"></i>用户名
+                    </label>
+                    <input type="text" name="username" class="form-control" placeholder="请输入用户名" required>
+                    {% if form.username.errors %}
+                    <div class="errorlist">
+                        {% for error in form.username.errors %}
+                            <p>{{ error }}</p>
+                        {% endfor %}
+                    </div>
+                    {% endif %}
+                    {% if form.username.help_text %}
+                    <div class="helptext">{{ form.username.help_text|safe }}</div>
+                    {% endif %}
+                </div>
+
+                <!-- 邮箱 -->
+                <div class="form-group">
+                    <label>
+                        <i class="fas fa-envelope"></i>邮箱
+                    </label>
+                    <input type="email" name="email" class="form-control" placeholder="请输入邮箱" required>
+                    {% if form.email.errors %}
+                    <div class="errorlist">
+                        {% for error in form.email.errors %}
+                            <p>{{ error }}</p>
+                        {% endfor %}
+                    </div>
+                    {% endif %}
+                </div>
+
+                <!-- 密码 -->
+                <div class="form-group">
+                    <label>
+                        <i class="fas fa-lock"></i>密码
+                    </label>
+                    <input type="password" name="password1" class="form-control" placeholder="请输入密码" required>
+                    {% if form.password1.errors %}
+                    <div class="errorlist">
+                        {% for error in form.password1.errors %}
+                            <p>{{ error }}</p>
+                        {% endfor %}
+                    </div>
+                    {% endif %}
+                </div>
+
+                <!-- 确认密码 -->
+                <div class="form-group">
+                    <label>
+                        <i class="fas fa-redo-alt"></i>确认密码
+                    </label>
+                    <input type="password" name="password2" class="form-control" placeholder="请再次输入密码" required>
+                    {% if form.password2.errors %}
+                    <div class="errorlist">
+                        {% for error in form.password2.errors %}
+                            <p>{{ error }}</p>
+                        {% endfor %}
+                    </div>
+                    {% endif %}
+                </div>
+
+                <!-- 手机号（可选，根据你的模型） -->
+                {% if form.phone %}
+                <div class="form-group">
+                    <label>
+                        <i class="fas fa-phone"></i>手机号
+                    </label>
+                    <input type="tel" name="phone" class="form-control" placeholder="请输入手机号（选填）">
+                    {% if form.phone.errors %}
+                    <div class="errorlist">
+                        {% for error in form.phone.errors %}
+                            <p>{{ error }}</p>
+                        {% endfor %}
+                    </div>
+                    {% endif %}
+                </div>
+                {% endif %}
+
+                <!-- 表单非字段错误 -->
+                {% if form.non_field_errors %}
+                <div class="errorlist">
+                    {% for error in form.non_field_errors %}
+                        <p>{{ error }}</p>
+                    {% endfor %}
+                </div>
+                {% endif %}
+
+                <div class="form-actions">
+                    <button type="submit" class="btn-register">
+                        <i class="fas fa-user-plus me-2"></i>注册
+                    </button>
+                </div>
+            </form>
+
+            <div class="login-link">
+                <i class="fas fa-sign-in-alt"></i>
+                <a href="{% url 'accounts:login' %}">已有账号？立即登录</a>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}

@@ -1,0 +1,163 @@
+<!-- templates/community/group_settings.html -->
+{% extends 'base.html' %}
+{% load static %}
+
+{% block content %}
+<div class="container mt-4">
+    <div class="row justify-content-center">
+        <div class="col-md-8">
+            <div class="card">
+                <div class="card-header d-flex justify-content-between align-items-center">
+                    <h5 class="mb-0">
+                        <i class="fas fa-cog me-2"></i>小组设置 - {{ group.name }}
+                    </h5>
+                    <a href="{% url 'community:group_detail' group.id %}" class="btn btn-sm btn-outline-secondary">
+                        <i class="fas fa-arrow-left me-1"></i>返回小组
+                    </a>
+                </div>
+                <div class="card-body">
+                    <form method="post" enctype="multipart/form-data">
+                        {% csrf_token %}
+                        
+                        <!-- 小组名称 -->
+                        <div class="mb-3">
+                            <label class="form-label">小组名称</label>
+                            <input type="text" name="name" class="form-control" value="{{ group.name }}" required>
+                        </div>
+                        
+                        <!-- 小组分类 -->
+                        <div class="mb-3">
+                            <label class="form-label">分类</label>
+                            <select name="category" class="form-select" required>
+                                <option value="考试焦虑" {% if group.category == '考试焦虑' %}selected{% endif %}>考试焦虑</option>
+                                <option value="抑郁情绪" {% if group.category == '抑郁情绪' %}selected{% endif %}>抑郁情绪</option>
+                                <option value="人际关系" {% if group.category == '人际关系' %}selected{% endif %}>人际关系</option>
+                                <option value="家庭问题" {% if group.category == '家庭问题' %}selected{% endif %}>家庭问题</option>
+                                <option value="自我成长" {% if group.category == '自我成长' %}selected{% endif %}>自我成长</option>
+                                <option value="学业压力" {% if group.category == '学业压力' %}selected{% endif %}>学业压力</option>
+                                <option value="就业迷茫" {% if group.category == '就业迷茫' %}selected{% endif %}>就业迷茫</option>
+                            </select>
+                        </div>
+                        
+                        <!-- 小组描述 -->
+                        <div class="mb-3">
+                            <label class="form-label">小组描述</label>
+                            <textarea name="description" rows="4" class="form-control" required>{{ group.description }}</textarea>
+                        </div>
+                        
+                        <!-- 标签 -->
+                        <div class="mb-3">
+                            <label class="form-label">标签</label>
+                            <input type="text" name="tags" class="form-control" value="{{ group.tags }}" placeholder="例如: 考研,压力,焦虑">
+                        </div>
+                        
+                        <!-- 可见性和加入方式 -->
+                        <div class="row mb-3">
+                            <div class="col-md-6">
+                                <label class="form-label">可见性</label>
+                                <select name="visibility" class="form-select">
+                                    <option value="public" {% if group.visibility == 'public' %}selected{% endif %}>公开（所有人可见）</option>
+                                    <option value="private" {% if group.visibility == 'private' %}selected{% endif %}>私密（仅成员可见）</option>
+                                    <option value="protected" {% if group.visibility == 'protected' %}selected{% endif %}>需审核（申请加入）</option>
+                                </select>
+                            </div>
+                            <div class="col-md-6">
+                                <label class="form-label">最大成员数</label>
+                                <input type="number" name="max_members" class="form-control" value="{{ group.max_members }}" min="10" max="200">
+                            </div>
+                        </div>
+                        
+                        <!-- 是否需要审核 -->
+                        <div class="mb-3">
+                            <div class="form-check">
+                                <input type="checkbox" name="requires_approval" class="form-check-input" id="requiresApproval" {% if group.requires_approval %}checked{% endif %}>
+                                <label class="form-check-label" for="requiresApproval">
+                                    需要管理员审核才能加入
+                                </label>
+                            </div>
+                        </div>
+                        
+                        <!-- 小组头像和封面 -->
+                        <div class="row mb-3">
+                            <div class="col-md-6">
+                                <label class="form-label">当前头像</label>
+                                {% if group.avatar %}
+                                <div class="mb-2">
+                                    <img src="{{ group.avatar.url }}" width="50" height="50" class="rounded-circle">
+                                </div>
+                                {% endif %}
+                                <input type="file" name="avatar" class="form-control" accept="image/*">
+                                <small class="text-muted">建议正方形图片</small>
+                            </div>
+                            <div class="col-md-6">
+                                <label class="form-label">当前封面</label>
+                                {% if group.cover_image %}
+                                <div class="mb-2">
+                                    <img src="{{ group.cover_image.url }}" width="100" height="50" style="object-fit:cover; border-radius:5px;">
+                                </div>
+                                {% endif %}
+                                <input type="file" name="cover_image" class="form-control" accept="image/*">
+                                <small class="text-muted">建议尺寸 1200x400</small>
+                            </div>
+                        </div>
+                        
+                        <!-- 提交按钮 -->
+                        <div class="d-flex justify-content-between mt-4">
+                            <a href="{% url 'community:group_detail' group.id %}" class="btn btn-outline-secondary">
+                                <i class="fas fa-times me-2"></i>取消
+                            </a>
+                            <button type="submit" class="btn btn-primary">
+                                <i class="fas fa-save me-2"></i>保存设置
+                            </button>
+                        </div>
+                    </form>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<style>
+.card {
+    border: none;
+    border-radius: 15px;
+    box-shadow: 0 5px 20px rgba(0,0,0,0.1);
+}
+.card-header {
+    background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+    color: white;
+    border-radius: 15px 15px 0 0 !important;
+    padding: 15px 20px;
+}
+.form-label {
+    font-weight: 500;
+    color: #495057;
+    margin-bottom: 5px;
+}
+.form-control, .form-select {
+    border: 2px solid #e0e0e0;
+    border-radius: 10px;
+    padding: 10px 15px;
+    transition: all 0.3s;
+}
+.form-control:focus, .form-select:focus {
+    border-color: #667eea;
+    box-shadow: 0 0 0 0.2rem rgba(102,126,234,0.25);
+}
+.btn-primary {
+    background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+    border: none;
+    border-radius: 25px;
+    padding: 10px 30px;
+    font-weight: 600;
+}
+.btn-primary:hover {
+    transform: scale(1.05);
+}
+.btn-outline-secondary {
+    border-radius: 25px;
+    padding: 10px 30px;
+    font-weight: 600;
+}
+</style>
+{% endblock %}

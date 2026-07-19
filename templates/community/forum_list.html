@@ -1,0 +1,543 @@
+{% extends "base.html" %}
+{% load static %}
+
+{% block title %}心理论坛 - 帖子列表{% endblock %}
+
+{% block extra_css %}
+<style>
+/* 论坛头部 */
+.forum-header {
+    background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+    color: white;
+    border-radius: 20px;
+    padding: 30px 25px;
+    margin-bottom: 25px;
+    box-shadow: 0 10px 30px rgba(102, 126, 234, 0.3);
+}
+
+.forum-header h2 {
+    font-size: 2rem;
+    font-weight: 600;
+    margin-bottom: 10px;
+}
+
+.forum-header h2 i {
+    margin-right: 12px;
+}
+
+.forum-header p {
+    font-size: 1.1rem;
+    opacity: 0.95;
+    margin-bottom: 0;
+}
+
+/* 筛选卡片 */
+.filter-card {
+    border: none;
+    border-radius: 15px;
+    box-shadow: 0 5px 15px rgba(0,0,0,0.05);
+    margin-bottom: 20px;
+}
+
+.filter-card .card-body {
+    padding: 20px;
+}
+
+.input-group-text {
+    background: white;
+    border: 2px solid #e0e0e0;
+    border-right: none;
+    border-radius: 12px 0 0 12px;
+}
+
+.form-control {
+    border: 2px solid #e0e0e0;
+    border-left: none;
+    border-radius: 0 12px 12px 0;
+    padding: 10px 15px;
+    transition: all 0.3s;
+}
+
+.form-control:focus {
+    border-color: #667eea;
+    box-shadow: none;
+    outline: none;
+}
+
+.form-select {
+    border: 2px solid #e0e0e0;
+    border-radius: 12px;
+    padding: 10px 15px;
+    transition: all 0.3s;
+    cursor: pointer;
+}
+
+.form-select:focus {
+    border-color: #667eea;
+    box-shadow: none;
+    outline: none;
+}
+
+/* 按钮样式 */
+.btn-search {
+    background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+    border: none;
+    border-radius: 12px;
+    padding: 10px 25px;
+    font-weight: 500;
+    color: white;
+    transition: all 0.3s;
+    width: 100%;
+}
+
+.btn-search:hover {
+    transform: translateY(-2px);
+    box-shadow: 0 10px 20px rgba(102, 126, 234, 0.3);
+}
+
+.btn-new-post {
+    background: linear-gradient(135deg, #28a745, #20c997);
+    border: none;
+    border-radius: 12px;
+    padding: 10px 20px;
+    font-weight: 500;
+    color: white;
+    transition: all 0.3s;
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    float: right;
+}
+
+.btn-new-post:hover {
+    transform: translateY(-2px);
+    box-shadow: 0 10px 20px rgba(40, 167, 69, 0.3);
+    color: white;
+}
+
+/* 帖子表格 */
+.forum-table {
+    border-radius: 15px;
+    overflow: hidden;
+    box-shadow: 0 5px 20px rgba(0,0,0,0.05);
+    background: white;
+}
+
+.forum-table table {
+    margin-bottom: 0;
+}
+
+.forum-table thead th {
+    background: linear-gradient(135deg, #f5f7fa 0%, #e9ecef 100%);
+    color: #495057;
+    font-weight: 600;
+    padding: 15px 20px;
+    border-bottom: 2px solid #667eea;
+}
+
+.forum-table tbody td {
+    padding: 15px 20px;
+    vertical-align: middle;
+    border-bottom: 1px solid #eee;
+}
+
+.forum-table tbody tr:hover {
+    background-color: #f8f9fa;
+}
+
+.forum-table tbody tr:last-child td {
+    border-bottom: none;
+}
+
+.forum-table .post-title {
+    font-weight: 500;
+    color: #333;
+    text-decoration: none;
+    transition: color 0.3s;
+}
+
+.forum-table .post-title:hover {
+    color: #667eea;
+}
+
+.forum-table .post-category {
+    display: inline-block;
+    padding: 4px 12px;
+    border-radius: 20px;
+    font-size: 0.85rem;
+    font-weight: 500;
+}
+
+.category-焦虑 { background: #ffebee; color: #c62828; }
+.category-抑郁 { background: #e3f2fd; color: #1565c0; }
+.category-压力 { background: #fff3e0; color: #ef6c00; }
+.category-其他 { background: #f3e5f5; color: #6a1b9a; }
+
+.forum-table .post-author {
+    color: #666;
+    font-weight: 500;
+}
+
+.forum-table .post-date {
+    color: #999;
+    font-size: 0.9rem;
+}
+
+.forum-table .comment-count {
+    display: inline-block;
+    padding: 3px 10px;
+    background: #e9ecef;
+    border-radius: 20px;
+    color: #495057;
+    font-size: 0.85rem;
+    font-weight: 500;
+}
+
+/* 空状态 */
+.empty-state {
+    text-align: center;
+    padding: 60px 20px;
+    background: #f8f9fa;
+    border-radius: 15px;
+    color: #999;
+}
+
+.empty-state i {
+    font-size: 4rem;
+    margin-bottom: 15px;
+    color: #dee2e6;
+}
+
+.empty-state p {
+    font-size: 1.1rem;
+    margin-bottom: 20px;
+}
+
+/* 分页样式 */
+.pagination {
+    margin-top: 30px;
+    gap: 5px;
+}
+
+.page-item .page-link {
+    border: none;
+    border-radius: 10px;
+    padding: 8px 15px;
+    color: #667eea;
+    font-weight: 500;
+    transition: all 0.3s;
+    margin: 0 2px;
+}
+
+.page-item.active .page-link {
+    background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+    color: white;
+}
+
+.page-item.disabled .page-link {
+    color: #ccc;
+    background: #f8f9fa;
+}
+
+.page-item .page-link:hover {
+    background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+    color: white;
+    transform: translateY(-2px);
+}
+
+/* 跳转卡片 */
+#jumpCard {
+    border: none;
+    border-radius: 20px;
+    box-shadow: 0 20px 40px rgba(0,0,0,0.2);
+    animation: fadeIn 0.3s ease;
+}
+
+@keyframes fadeIn {
+    from {
+        opacity: 0;
+        transform: translate(-50%, -40%);
+    }
+    to {
+        opacity: 1;
+        transform: translate(-50%, -50%);
+    }
+}
+
+#jumpCard .card-header {
+    background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+    color: white;
+    border-radius: 20px 20px 0 0;
+    padding: 15px 20px;
+    font-weight: 600;
+}
+
+#jumpCard .btn-primary {
+    background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+    border: none;
+    border-radius: 10px;
+    padding: 8px 20px;
+}
+
+#jumpCard .btn-primary:hover {
+    transform: translateY(-2px);
+    box-shadow: 0 5px 15px rgba(102, 126, 234, 0.3);
+}
+
+#jumpCard .btn-secondary {
+    background: #f8f9fa;
+    border: 1px solid #dee2e6;
+    color: #666;
+    border-radius: 10px;
+}
+
+/* 响应式 */
+@media (max-width: 768px) {
+    .forum-header {
+        padding: 25px 20px;
+    }
+    
+    .forum-header h2 {
+        font-size: 1.8rem;
+    }
+    
+    .btn-new-post {
+        float: none;
+        width: 100%;
+        justify-content: center;
+        margin-top: 10px;
+    }
+}
+</style>
+{% endblock %}
+
+{% block content %}
+<div class="container mt-4">
+    <!-- 页面标题区域 -->
+    <div class="forum-header">
+        <h2><i class="fas fa-comments"></i>心理论坛</h2>
+        <p>分享经历，解答疑惑，在交流中获得理解与支持</p>
+    </div>
+
+    <!-- 搜索与筛选区域 -->
+    <div class="card filter-card">
+        <div class="card-body">
+            <div class="row">
+                <div class="col-md-8">
+                    <form method="get" class="row g-3">
+                        <div class="col-md-6">
+                            <div class="input-group">
+                                <span class="input-group-text">
+                                    <i class="fas fa-search text-primary"></i>
+                                </span>
+                                <input type="text" name="q" class="form-control" placeholder="搜索标题或作者..." value="{{ request.GET.q }}">
+                            </div>
+                        </div>
+                        <div class="col-md-4">
+                            <select name="category" class="form-select">
+                                <option value="">全部分类</option>
+                                <option value="焦虑" {% if request.GET.category == '焦虑' %}selected{% endif %}>焦虑</option>
+                                <option value="抑郁" {% if request.GET.category == '抑郁' %}selected{% endif %}>抑郁</option>
+                                <option value="压力" {% if request.GET.category == '压力' %}selected{% endif %}>压力</option>
+                                <option value="其他" {% if request.GET.category == '其他' %}selected{% endif %}>其他</option>
+                            </select>
+                        </div>
+                        <div class="col-md-2">
+                            <button type="submit" class="btn-search">
+                                <i class="fas fa-search me-2"></i>搜索
+                            </button>
+                        </div>
+                    </form>
+                </div>
+                <div class="col-md-4">
+                    <a href="{% url 'community:create_post' %}" class="btn-new-post">
+                        <i class="fas fa-pen"></i>发布新帖
+                    </a>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- 帖子列表 -->
+    <div class="forum-table">
+        <table class="table">
+            <thead>
+                <tr>
+                    <th>标题</th>
+                    <th>分类</th>
+                    <th>作者</th>
+                    <th>发布时间</th>
+                    <th>评论</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for post in posts %}
+                <tr>
+                    <td>
+                        <a href="{% url 'community:post_detail' post.id %}" class="post-title">
+                            {{ post.title }}
+                        </a>
+                    </td>
+                    <td>
+                        <span class="post-category category-{{ post.category }}">
+                            {{ post.category }}
+                        </span>
+                    </td>
+                    <td>
+                        <span class="post-author">
+                            <i class="fas fa-user-circle me-1 text-primary"></i>
+                            {{ post.author }}
+                        </span>
+                    </td>
+                    <td>
+                        <span class="post-date">
+                            <i class="far fa-clock me-1"></i>
+                            {{ post.created_at|date:"Y-m-d H:i" }}
+                        </span>
+                    </td>
+                    <td>
+                        <span class="comment-count">
+                            <i class="far fa-comment me-1"></i>
+                            {{ post.comments.count }}
+                        </span>
+                    </td>
+                </tr>
+                {% empty %}
+                <tr>
+                    <td colspan="5" class="text-center py-5">
+                        <div class="empty-state">
+                            <i class="fas fa-comment-slash"></i>
+                            <p>暂无帖子，快来发布第一条吧！</p>
+                            <a href="{% url 'community:create_post' %}" class="btn-new-post" style="float: none; display: inline-flex;">
+                                <i class="fas fa-pen me-2"></i>发布新帖
+                            </a>
+                        </div>
+                    </td>
+                </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+
+    <!-- 分页控件 -->
+    {% if is_paginated %}
+    <nav aria-label="Page navigation">
+        <ul class="pagination justify-content-center">
+            <!-- 首页 -->
+            <li class="page-item {% if not page_obj.has_previous %}disabled{% endif %}">
+                <a class="page-link" href="?q={{ request.GET.q }}&category={{ request.GET.category }}&page=1">
+                    <i class="fas fa-angle-double-left"></i>
+                </a>
+            </li>
+
+            <!-- 上一页 -->
+            <li class="page-item {% if not page_obj.has_previous %}disabled{% endif %}">
+                {% if page_obj.has_previous %}
+                <a class="page-link" href="?q={{ request.GET.q }}&category={{ request.GET.category }}&page={{ page_obj.previous_page_number }}">
+                    <i class="fas fa-angle-left"></i>
+                </a>
+                {% else %}
+                <span class="page-link"><i class="fas fa-angle-left"></i></span>
+                {% endif %}
+            </li>
+
+            <!-- 页码 -->
+            {% for num in page_obj.paginator.page_range %}
+                {% if num == page_obj.number %}
+                <li class="page-item active"><span class="page-link">{{ num }}</span></li>
+                {% elif num > page_obj.number|add:'-3' and num < page_obj.number|add:'3' %}
+                <li class="page-item"><a class="page-link" href="?q={{ request.GET.q }}&category={{ request.GET.category }}&page={{ num }}">{{ num }}</a></li>
+                {% endif %}
+            {% endfor %}
+
+            <!-- 下一页 -->
+            <li class="page-item {% if not page_obj.has_next %}disabled{% endif %}">
+                {% if page_obj.has_next %}
+                <a class="page-link" href="?q={{ request.GET.q }}&category={{ request.GET.category }}&page={{ page_obj.next_page_number }}">
+                    <i class="fas fa-angle-right"></i>
+                </a>
+                {% else %}
+                <span class="page-link"><i class="fas fa-angle-right"></i></span>
+                {% endif %}
+            </li>
+
+            <!-- 末页 -->
+            <li class="page-item {% if not page_obj.has_next %}disabled{% endif %}">
+                <a class="page-link" href="?q={{ request.GET.q }}&category={{ request.GET.category }}&page={{ page_obj.paginator.num_pages }}">
+                    <i class="fas fa-angle-double-right"></i>
+                </a>
+            </li>
+
+            <!-- 跳转按钮 -->
+            <li class="page-item">
+                <button class="page-link" id="jumpTrigger" title="跳转到指定页">
+                    <i class="fas fa-ellipsis-h"></i>
+                </button>
+            </li>
+        </ul>
+    </nav>
+    {% endif %}
+</div>
+
+<!-- 跳转页卡片 -->
+<div id="jumpCard" class="card shadow" style="position: fixed; top: 50%; left: 50%; transform: translate(-50%, -50%); width: 320px; display: none; z-index: 1000;">
+    <div class="card-header">
+        <h5 class="mb-0"><i class="fas fa-arrow-right me-2"></i>跳转到指定页</h5>
+    </div>
+    <div class="card-body">
+        <form method="get" onsubmit="return jumpToPage()">
+            <input type="hidden" name="q" value="{{ request.GET.q }}">
+            <input type="hidden" name="category" value="{{ request.GET.category }}">
+            <div class="mb-3">
+                <label class="form-label">页码 (1 - {{ page_obj.paginator.num_pages }})</label>
+                <input type="number" min="1" max="{{ page_obj.paginator.num_pages }}" class="form-control" id="jumpPageInput" placeholder="请输入页码" required>
+            </div>
+            <div class="d-flex justify-content-between">
+                <button type="button" class="btn btn-secondary" onclick="hideJumpCard()">取消</button>
+                <button type="submit" class="btn btn-primary">
+                    <i class="fas fa-check me-2"></i>跳转
+                </button>
+            </div>
+        </form>
+    </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+    const jumpCard = document.getElementById("jumpCard");
+    const jumpTrigger = document.getElementById("jumpTrigger");
+
+    jumpTrigger.addEventListener("click", function () {
+        jumpCard.style.display = "block";
+    });
+
+    function hideJumpCard() {
+        jumpCard.style.display = "none";
+    }
+
+    function jumpToPage() {
+        const input = document.getElementById("jumpPageInput");
+        const page = parseInt(input.value);
+        
+        if (!page || page < 1 || page > {{ page_obj.paginator.num_pages }}) {
+            alert("请输入有效页码（1 - {{ page_obj.paginator.num_pages }}）");
+            return false;
+        }
+
+        const params = new URLSearchParams(window.location.search);
+        params.set("page", page);
+        window.location.search = params.toString();
+        return false;
+    }
+
+    // 点击卡片外部关闭
+    window.addEventListener("click", function(e) {
+        if (jumpCard.style.display === "block" && 
+            !jumpCard.contains(e.target) && 
+            e.target !== jumpTrigger) {
+            jumpCard.style.display = "none";
+        }
+    });
+</script>
+{% endblock %}
