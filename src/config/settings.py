@@ -61,7 +61,7 @@ MIDDLEWARE = [
     'django.middleware.clickjacking.XFrameOptionsMiddleware',
 ]
 
-ROOT_URLCONF = 'mental_health_platform.urls'
+ROOT_URLCONF = 'config.urls'
 
 TEMPLATES = [
     {
@@ -79,7 +79,7 @@ TEMPLATES = [
     },
 ]
 
-WSGI_APPLICATION = 'mental_health_platform.wsgi.application'
+WSGI_APPLICATION = 'config.wsgi.application'
 
 
 # Database
@@ -149,7 +149,7 @@ EMAIL_BACKEND = 'django.core.mail.backends.console.EmailBackend'
 DEEPSEEK_API_KEY = ""  # 请在 settings_local.py 中配置
 
 # Channels配置
-ASGI_APPLICATION = 'mental_health_platform.asgi.application'
+ASGI_APPLICATION = 'config.asgi.application'
 CHANNEL_LAYERS = {
     'default': {
         'BACKEND': 'channels.layers.InMemoryChannelLayer',
@@ -169,6 +169,6 @@ except ImportError:
     import warnings
     warnings.warn(
         'settings_local.py 未找到！'
-        '请复制 mental_health_platform/settings_local.example.py '
-        '为 mental_health_platform/settings_local.py 并填入真实配置值。'
+        '请复制 src/config/settings_local.example.py '
+        '为 src/config/settings_local.py 并填入真实配置值。'
     )

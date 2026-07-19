@@ -26,17 +26,17 @@ env/
 # ===========================
 *.sqlite3
 db.sqlite3
-media/
-diary_photos/
-group_avatars/
-group_covers/
-counseling_screenshots/
+src/media/
+src/diary_photos/
+src/group_avatars/
+src/group_covers/
+src/counseling_screenshots/
 
 # ===========================
 # 静态文件 & 模型权重
 # ===========================
-staticfiles/
-models/deepface/weights/
+src/staticfiles/
+src/models/deepface/weights/
 
 # ===========================
 # IDE & 编辑器

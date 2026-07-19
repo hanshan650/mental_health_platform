@@ -1,10 +1,10 @@
-# mental_health_platform/asgi.py
+# config/asgi.py
 
 import os
 from django.core.asgi import get_asgi_application
 
 # 确保这里的环境变量设置正确
-os.environ.setdefault('DJANGO_SETTINGS_MODULE', 'mental_health_platform.settings')
+os.environ.setdefault('DJANGO_SETTINGS_MODULE', 'config.settings')
 
 # 先初始化 Django
 django_asgi_app = get_asgi_application()
